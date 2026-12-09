@@ -40,7 +40,7 @@ Audio → noise reduction + voice activity detection
 
 - **Hinglish / Hindi speech:** MUCS 2021 Hindi-English (OpenSLR 104), MUCS 2021 Hindi (OpenSLR 103), Vistaar, IndicVoices
 - **Meetings and summarization:** GupShup, AMI Meeting Corpus, QMSum, MeetingBank
-- **Sanskrit:** Vāksañcayaḥ, Kathbath, Itihāsa
+- **Sanskrit:** Vāksañcayaḥ (main training and test set), Kathbath (second test set with different speakers)
 - **Our own:** *HinglishMeet*, a test set of 20–30 consented mock meetings (about 8 hours) that we will record, with hand-written transcripts and reference minutes
 
 [Datasets.pdf](Datasets.pdf) has the full list with links.
@@ -53,6 +53,7 @@ Audio → noise reduction + voice activity detection
 | Diarization | DER |
 | Minutes | ROUGE-L, BERTScore, action-item F1 |
 | Human | 1–5 rating for faithfulness and usefulness |
+| Sanskrit minutes | Automatic: back-translation + BERTScore (meaning), word-validity rate from a Sanskrit analyser (grammar), LLM-as-judge (fluency) |
 | System | Speed on free CPU (real-time factor), RAM usage |
 
 ## Planned stack (free services only)
