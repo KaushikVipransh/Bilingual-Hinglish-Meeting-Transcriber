@@ -6,9 +6,9 @@ A web app that takes a meeting recording where people switch between Hindi and E
 
 - a **transcript** with speaker labels and timestamps, editable in the browser
 - **meeting minutes**: summary, decisions, action items (owner + deadline) and open questions
-- output in **English, Roman-script Hinglish, Devanagari Hindi, or Sanskrit (beta)**
+- output in **English, Roman-script Hinglish, Devanagari Hindi, or Sanskrit (beta, minutes only)**
 
-The project also includes an exploratory research track on **Sanskrit** speech recognition and minutes generation.
+The project also includes an exploratory research track on **Sanskrit**. Sanskrit is not used in everyday meetings, so we treat it as a **low-resource test case**: it is close to Hindi but has little speech data. We test speech recognition on spoken Sanskrit (lectures, talks, radio) and offer Sanskrit as an output language for the minutes.
 
 > **Status:** Planning. The scope and the dataset list are drafts for review by the team and our mentor.
 
@@ -34,7 +34,7 @@ Audio → noise reduction + voice activity detection
 
 1. **RQ1:** How much does fine-tuning Whisper on code-switched speech reduce errors on Hinglish meetings, compared with zero-shot Whisper large-v3 and IndicWhisper?
 2. **RQ2:** Do LLMs write better Hinglish minutes than a fine-tuned seq2seq baseline (mBART on GupShup), and how much do transcription errors degrade those minutes?
-3. **RQ3 (Sanskrit, exploratory):** How well do Hindi-trained speech models transfer to Sanskrit, and can LLMs write usable minutes in Sanskrit?
+3. **RQ3 (Sanskrit, exploratory):** Sanskrit is not a meeting language, so we use it as a low-resource test case. How well do Hindi-trained speech models handle spoken Sanskrit, and can LLMs write usable Sanskrit minutes of Hinglish meetings?
 
 ## Main datasets
 
