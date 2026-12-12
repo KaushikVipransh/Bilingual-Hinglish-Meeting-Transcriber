@@ -1,3 +1,24 @@
 # Reference papers shared by our mentor: kept locally, not published
 p1.pdf
 p2.pdf
+
+# Secrets
+.env
+*.env
+
+# Data, recordings and model files never go in git
+data/raw/
+data/audio/
+models/
+*.safetensors
+*.bin
+*.ckpt
+
+# Python
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+
+# Local tool workspaces
+.superpowers/

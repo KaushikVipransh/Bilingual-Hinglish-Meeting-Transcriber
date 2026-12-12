@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sabha"
+version = "0.1.0"
+description = "Bilingual Hinglish meeting transcriber and minutes generator"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "pydantic>=2",
+    "av",
+    "soundfile",
+    "scipy",
+    "httpx",
+]
+
+[project.optional-dependencies]
+asr = ["torch", "transformers", "accelerate"]
+app = ["gradio"]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["sabha"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
