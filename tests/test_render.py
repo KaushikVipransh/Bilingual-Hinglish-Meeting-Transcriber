@@ -1,0 +1,22 @@
+from sabha.render import minutes_markdown, segments_table
+from sabha.schema import ActionItem, Minutes, Segment
+
+
+def test_segments_table_rows_have_time_speaker_text():
+    segs = [Segment(id=0, start=75.4, end=80, speaker="SPEAKER_01", text="Theek hai")]
+    assert segments_table(segs) == [["01:15", "SPEAKER_01", "Theek hai"]]
+
+
+def test_empty_minutes_say_none_recorded_under_each_list():
+    md = minutes_markdown(Minutes(language="en", summary="Quick catch-up."))
+    assert "Quick catch-up." in md
+    for heading in ("## Decisions", "## Action items", "## Open questions"):
+        section = md.split(heading, 1)[1].split("##", 1)[0]
+        assert "None recorded." in section
+
+
+def test_missing_owner_and_deadline_show_not_stated():
+    m = Minutes(language="en", summary="s", action_items=[ActionItem(task="Book the hall")])
+    md = minutes_markdown(m)
+    assert "Book the hall" in md
+    assert md.count("not stated") == 2

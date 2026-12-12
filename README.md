@@ -10,7 +10,34 @@ A web app that takes a meeting recording where people switch between Hindi and E
 
 The project also includes an exploratory research track on **Sanskrit**. Sanskrit is not used in everyday meetings, so we treat it as a **low-resource test case**: it is close to Hindi but has little speech data. We test speech recognition on spoken Sanskrit (lectures, talks, radio) and offer Sanskrit as an output language for the minutes.
 
-> **Status:** Planning. The scope and the dataset list are drafts for review by the team and our mentor.
+> **Status:** Phase 1 (basic working version) done: a recording goes in, a transcript and minutes come out, using ready-made Whisper-small. Speaker labels, Hinglish fine-tuning and deployment come in later phases.
+
+## Run it locally
+
+Needs Python 3.10+. Keep the virtual environment **outside** OneDrive so the large model libraries don't sync.
+
+```bash
+python -m venv ~/.venvs/sabha
+# Windows: ~/.venvs/sabha/Scripts/activate    macOS/Linux: source ~/.venvs/sabha/bin/activate
+pip install -e ".[asr,app,dev]"
+```
+
+The minutes step needs a free Groq API key. Set it as an environment variable; never put it in code or commit it.
+
+```powershell
+# Windows PowerShell (applies to new terminals)
+setx GROQ_API_KEY "your-key-here"
+```
+
+Then:
+
+```bash
+python app.py          # opens http://127.0.0.1:7860
+pytest                 # fast tests (no downloads, no key needed)
+pytest --runslow       # also runs the real Whisper model (downloads ~1 GB once)
+```
+
+On a laptop CPU, Whisper-small takes roughly real time or longer; the deployed app will use a GPU.
 
 ## Planning documents
 
