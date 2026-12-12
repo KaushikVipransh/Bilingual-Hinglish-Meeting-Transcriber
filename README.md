@@ -17,6 +17,7 @@ The project also includes an exploratory research track on **Sanskrit**. Sanskri
 | Document | Contents |
 |---|---|
 | [Project_Scope.pdf](Project_Scope.pdf) | Problem, what we build, pipeline, research questions, contributions, Sanskrit track, evaluation, free deployment plan, timeline and roles |
+| [docs/Implementation_Plan.md](docs/Implementation_Plan.md) | Phase-by-phase build plan with dates, owners and completion checks |
 | [Datasets.pdf](Datasets.pdf) | Candidate datasets with size, how we use each one, access and licence, and links |
 
 ## Planned pipeline
@@ -24,10 +25,10 @@ The project also includes an exploratory research track on **Sanskrit**. Sanskri
 ```
 Audio → noise reduction + voice activity detection
       → speaker diarization (pyannote 3.1)
-      → speech recognition (Whisper-small fine-tuned on Hinglish, int8 on CPU)
+      → speech recognition (Whisper-small fine-tuned on Hinglish)
       → script normalisation (Devanagari ↔ Roman)
       → LLM minutes generation (structured JSON)
-      → web interface
+      → Gradio web app
 ```
 
 ## Research questions
@@ -41,7 +42,7 @@ Audio → noise reduction + voice activity detection
 - **Hinglish / Hindi speech:** MUCS 2021 Hindi-English (OpenSLR 104), MUCS 2021 Hindi (OpenSLR 103), Vistaar, IndicVoices
 - **Meetings and summarization:** GupShup, AMI Meeting Corpus, QMSum, MeetingBank
 - **Sanskrit:** Vāksañcayaḥ (main training and test set), Kathbath (second test set with different speakers)
-- **Our own:** *HinglishMeet*, a test set of 20–30 consented mock meetings (about 8 hours) that we will record, with hand-written transcripts and reference minutes
+- **Our own:** *HinglishMeet*, a small test set of consented mock meetings that we will record, with reference transcripts and minutes (size to be decided)
 
 [Datasets.pdf](Datasets.pdf) has the full list with links.
 
@@ -49,22 +50,23 @@ Audio → noise reduction + voice activity detection
 
 | Stage | Metrics |
 |---|---|
-| Speech recognition | WER, CER, mixed error rate (script-normalised) |
+| Speech recognition | WER, CER, T-WER (WER after converting both texts to one script) |
 | Diarization | DER |
 | Minutes | ROUGE-L, BERTScore, action-item F1 |
 | Human | 1–5 rating for faithfulness and usefulness |
 | Sanskrit minutes | Automatic: back-translation + BERTScore (meaning), word-validity rate from a Sanskrit analyser (grammar), LLM-as-judge (fluency) |
-| System | Speed on free CPU (real-time factor), RAM usage |
+| System | Processing time, GPU memory, free-quota use |
 
 ## Planned stack (free services only)
 
 | Part | Service |
 |---|---|
-| Frontend | React (Vite) on Vercel or GitHub Pages |
-| Backend + models | FastAPI in Docker on Hugging Face Spaces (free CPU) |
-| LLM | Free API tier (Groq or Gemini), small local model as fallback |
-| Data + login | Supabase free tier |
+| App + models | Gradio app on Hugging Face ZeroGPU (free GPU; needs an account over 30 days old) |
+| LLM | Groq free tier (gpt-oss-120b); long transcripts sent in parts |
+| Data | Nothing stored: audio deleted after processing, minutes downloaded by the user |
 | Training | Kaggle and Colab free GPUs; model weights on Hugging Face Hub |
+
+A React frontend and user login are stretch goals.
 
 ## Timeline (Dec 2026 – May 2027)
 
