@@ -39,6 +39,10 @@ class GroqClient:
             "model": self.model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "temperature": 0.2,
+            # gpt-oss is a reasoning model: at default effort ~70% of output tokens went on hidden
+            # reasoning and long Devanagari minutes hit the limit. Low effort cut usage about 4x.
+            "reasoning_effort": "low",
+            "max_completion_tokens": 4096,
         }
         if json_mode:
             body["response_format"] = {"type": "json_object"}
@@ -56,6 +60,8 @@ class GroqClient:
                 continue
             if resp.status_code in (401, 403):
                 raise LLMError("Groq rejected the API key. Check GROQ_API_KEY.")
+            if resp.status_code == 400 and "json_validate_failed" in resp.text:
+                return ""  # no valid JSON produced: the caller treats it as a bad reply and retries
             if resp.status_code >= 400:
                 raise LLMError(f"Groq returned error {resp.status_code}: {resp.text[:300]}")
             try:

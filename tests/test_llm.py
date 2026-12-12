@@ -96,3 +96,25 @@ def test_non_numeric_retry_after_falls_back_to_backoff():
 
     assert client_with(handler, sleeps).complete("s", "u") == "done"
     assert sleeps == [1.0]
+
+
+def test_requests_low_reasoning_effort_and_sets_output_limit():
+    seen = {}
+
+    def handler(request):
+        seen["body"] = json.loads(request.content)
+        return ok_response("{}")
+
+    client_with(handler).complete("s", "u")
+    assert seen["body"]["reasoning_effort"] == "low"
+    assert seen["body"]["max_completion_tokens"] == 4096
+
+
+def test_groq_json_generation_failure_returns_empty_so_caller_retries():
+    def handler(request):
+        return httpx.Response(
+            400,
+            json={"error": {"code": "json_validate_failed", "message": "Failed to generate JSON."}},
+        )
+
+    assert client_with(handler).complete("s", "u") == ""
