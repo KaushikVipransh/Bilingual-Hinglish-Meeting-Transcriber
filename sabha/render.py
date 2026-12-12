@@ -1,6 +1,6 @@
 """Turn results into what the app displays."""
 
-from .schema import Minutes, Segment
+from .schema import LANGUAGE_NAMES, Minutes, Segment
 
 NONE = "None recorded."
 
@@ -25,7 +25,9 @@ def minutes_markdown(minutes: Minutes) -> str:
         )
         or NONE
     )
+    language = LANGUAGE_NAMES[minutes.language].split(" written")[0]
     return (
+        f"_Minutes language: {language}_\n\n"
         f"## Summary\n{minutes.summary}\n\n"
         f"## Decisions\n{_bullets(minutes.decisions)}\n\n"
         f"## Action items\n{actions}\n\n"

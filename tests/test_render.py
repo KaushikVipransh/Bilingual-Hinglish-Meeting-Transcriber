@@ -20,3 +20,8 @@ def test_missing_owner_and_deadline_show_not_stated():
     md = minutes_markdown(m)
     assert "Book the hall" in md
     assert md.count("not stated") == 2
+
+
+def test_minutes_state_their_language():
+    md = minutes_markdown(Minutes(language="sa", summary="s"))
+    assert "Sanskrit" in md.split("## Summary")[0]

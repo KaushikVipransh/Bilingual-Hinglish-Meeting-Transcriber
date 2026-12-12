@@ -21,6 +21,12 @@ GOOD = json.dumps(
 )
 
 
+SANSKRIT = json.dumps(
+    {"summary": "सभायां बजट-विषये निर्णयः कृतः।", "decisions": [], "action_items": [], "open_questions": []},
+    ensure_ascii=False,
+)
+
+
 class FakeLLM:
     def __init__(self, replies):
         self.replies = list(replies)
@@ -74,9 +80,30 @@ def test_overlong_transcript_is_refused_with_clear_message():
 
 
 def test_prompt_names_target_language_and_forbids_inventing_items():
-    llm = FakeLLM([GOOD])
+    llm = FakeLLM([SANSKRIT])  # any Devanagari reply satisfies the script check
     generate_minutes(SEGS, llm, language="hi")
     system, user = llm.calls[0]
     assert "Devanagari" in system
     assert "empty list" in system
     assert "[1] SPEAKER_01" in user
+
+
+
+
+def test_english_reply_for_sanskrit_is_retried_with_a_reminder():
+    llm = FakeLLM([GOOD, SANSKRIT])
+    m = generate_minutes(SEGS, llm, language="sa")
+    assert m.summary.startswith("सभायां")
+    assert len(llm.calls) == 2
+    assert "Devanagari" in llm.calls[1][1]
+
+
+def test_model_that_keeps_replying_in_english_gives_clear_error():
+    with pytest.raises(LLMError, match="Sanskrit"):
+        generate_minutes(SEGS, FakeLLM([GOOD, GOOD]), language="sa")
+
+
+def test_english_minutes_are_not_checked_for_devanagari():
+    llm = FakeLLM([GOOD])
+    generate_minutes(SEGS, llm, language="en")
+    assert len(llm.calls) == 1

@@ -4,6 +4,7 @@ import gradio as gr
 
 from sabha.audio import AudioError
 from sabha.llm import LLMError
+from sabha.minutes import generate_minutes
 from sabha.pipeline import run
 from sabha.render import minutes_markdown, segments_table
 
@@ -15,6 +16,16 @@ LANGUAGES = [
 ]
 
 
+def regenerate_minutes(segments, language, llm) -> str:
+    """Rewrite the minutes from an existing transcript, e.g. after the language is changed."""
+    if not segments:
+        return ""
+    try:
+        return minutes_markdown(generate_minutes(segments, llm, language=language))
+    except LLMError as exc:
+        raise gr.Error(str(exc))
+
+
 def build_app(transcriber, llm) -> gr.Blocks:
     def process(audio_path, language, progress=gr.Progress()):
         if not audio_path:
@@ -23,18 +34,27 @@ def build_app(transcriber, llm) -> gr.Blocks:
             result = run(audio_path, transcriber, llm, language=language, progress=lambda f, m: progress(f, desc=m))
         except (AudioError, LLMError) as exc:
             raise gr.Error(str(exc))
-        return segments_table(result.segments), minutes_markdown(result.minutes)
+        return segments_table(result.segments), minutes_markdown(result.minutes), result.segments
 
     with gr.Blocks(title="Sabha: meeting minutes") as demo:
         gr.Markdown("# Sabha\nUpload a Hinglish meeting recording to get a transcript and minutes.")
         with gr.Row():
             audio = gr.Audio(sources=["upload", "microphone"], type="filepath", label="Meeting recording")
-            language = gr.Dropdown(LANGUAGES, value="en", label="Minutes language")
+            language = gr.Dropdown(
+                LANGUAGES, value="en", label="Minutes language (change it any time to rewrite the minutes)"
+            )
         go = gr.Button("Create minutes", variant="primary")
         minutes = gr.Markdown()
         transcript = gr.Dataframe(headers=["Time", "Speaker", "Text"], label="Transcript", wrap=True)
-        gr.Markdown("_The transcript text is sent to Groq to write the minutes. Audio is not stored._")
-        go.click(process, inputs=[audio, language], outputs=[transcript, minutes])
+        gr.Markdown(
+            "_Everyone is shown as SPEAKER_00 for now; telling speakers apart comes in a later version. "
+            "The transcript text is sent to Groq to write the minutes. Audio is not stored._"
+        )
+        saved_segments = gr.State(None)
+        go.click(process, inputs=[audio, language], outputs=[transcript, minutes, saved_segments])
+        language.change(
+            lambda segs, lang: regenerate_minutes(segs, lang, llm), inputs=[saved_segments, language], outputs=minutes
+        )
     return demo
 
 

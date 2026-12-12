@@ -60,10 +60,29 @@ def generate_minutes(segments: list[Segment], llm: ChatModel, language: str = "e
 
     system = SYSTEM_PROMPT.format(language_name=LANGUAGE_NAMES[language])
     valid_ids = {s.id for s in segments}
+    user = transcript
+    wrong_script = False
     for _attempt in range(2):
-        reply = llm.complete(system, transcript)
+        reply = llm.complete(system, user)
         try:
-            return parse_minutes(reply, language, valid_ids)
+            minutes = parse_minutes(reply, language, valid_ids)
         except (ValueError, ValidationError):  # json.JSONDecodeError is a ValueError
             continue
+        if language in DEVANAGARI_LANGUAGES and not _mostly_devanagari(minutes.summary):
+            wrong_script = True
+            user = transcript + f"\n\nReminder: write every value in {LANGUAGE_NAMES[language]}, not English."
+            continue
+        return minutes
+    if wrong_script:
+        name = LANGUAGE_NAMES[language].split(" written")[0]
+        raise LLMError(f"The model did not write the minutes in {name}. Please try again.")
     raise LLMError("The minutes could not be read from the model's reply. Please try again.")
+
+
+DEVANAGARI_LANGUAGES = {"hi", "sa"}
+
+
+def _mostly_devanagari(text: str) -> bool:
+    letters = [c for c in text if c.isalpha()]
+    deva = sum(0x0900 <= ord(c) <= 0x097F for c in letters)
+    return bool(letters) and deva / len(letters) >= 0.5
