@@ -34,7 +34,7 @@ def load_audio(path: str | Path, max_seconds: float = 1800) -> Audio:
     if ext not in SUPPORTED:
         raise AudioError(f"Unsupported file type '{ext}'. Use one of: {', '.join(sorted(SUPPORTED))}.")
 
-    samples, rate = _decode_with_pyav(path) if ext in NEEDS_PYAV else _decode_with_soundfile(path)
+    samples, rate = _decode_with_pyav(path) if ext in NEEDS_PYAV else _decode_with_soundfile(path, max_seconds)
     if samples.size == 0:
         raise AudioError("The recording is empty.")
 
@@ -44,16 +44,25 @@ def load_audio(path: str | Path, max_seconds: float = 1800) -> Audio:
     audio = Audio(samples=samples.astype(np.float32, copy=False))
 
     if audio.duration > max_seconds:
-        raise AudioError(
-            f"The recording is {audio.duration / 60:.1f} minutes long, longer than the "
-            f"{max_seconds / 60:.0f}-minute limit."
-        )
+        raise _too_long(audio.duration, max_seconds)
     if float(np.sqrt(np.mean(audio.samples**2))) < SILENCE_RMS:
         raise AudioError("No speech found: the recording is silent or almost silent.")
     return audio
 
 
-def _decode_with_soundfile(path: Path) -> tuple[np.ndarray, int]:
+def _too_long(duration: float, max_seconds: float) -> AudioError:
+    return AudioError(
+        f"The recording is {duration / 60:.1f} minutes long, longer than the {max_seconds / 60:.0f}-minute limit."
+    )
+
+
+def _decode_with_soundfile(path: Path, max_seconds: float) -> tuple[np.ndarray, int]:
+    try:
+        info = sf.info(path)
+    except Exception as exc:
+        raise AudioError(f"Could not read '{path.name}': it is empty or not a valid audio file.") from exc
+    if info.duration > max_seconds:
+        raise _too_long(info.duration, max_seconds)
     try:
         data, rate = sf.read(path, dtype="float32", always_2d=True)
     except Exception as exc:  # libsndfile raises several types for bad input

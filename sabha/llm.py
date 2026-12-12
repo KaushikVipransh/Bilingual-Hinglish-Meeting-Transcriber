@@ -52,12 +52,24 @@ class GroqClient:
             if resp.status_code == 429:
                 if attempt == self.max_retries:
                     break
-                self.sleep(float(resp.headers.get("retry-after", 2 ** attempt)))
+                self.sleep(_retry_delay(resp.headers.get("retry-after"), attempt))
                 continue
             if resp.status_code in (401, 403):
                 raise LLMError("Groq rejected the API key. Check GROQ_API_KEY.")
             if resp.status_code >= 400:
                 raise LLMError(f"Groq returned error {resp.status_code}: {resp.text[:300]}")
-            return resp.json()["choices"][0]["message"]["content"]
+            try:
+                content = resp.json()["choices"][0]["message"]["content"]
+            except (ValueError, KeyError, IndexError, TypeError) as exc:
+                raise LLMError("Groq sent an unexpected response. Please try again.") from exc
+            return content or ""
 
         raise LLMError("Groq rate limit reached. Wait a minute and try again.")
+
+
+def _retry_delay(header: str | None, attempt: int) -> float:
+    """Seconds to wait: the server's retry-after if it is a number, else 1, 2, 4..."""
+    try:
+        return float(header)
+    except (TypeError, ValueError):
+        return float(2 ** attempt)

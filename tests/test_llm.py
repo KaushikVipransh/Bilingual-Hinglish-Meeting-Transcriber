@@ -68,3 +68,31 @@ def test_missing_key_names_the_environment_variable(monkeypatch):
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
     with pytest.raises(LLMError, match="GROQ_API_KEY"):
         GroqClient().complete("s", "u")
+
+
+def test_null_content_becomes_empty_string_so_caller_can_retry():
+    def handler(request):
+        return httpx.Response(200, json={"choices": [{"message": {"content": None}}]})
+
+    assert client_with(handler).complete("s", "u") == ""
+
+
+def test_unexpected_response_shape_raises_llm_error():
+    def handler(request):
+        return httpx.Response(200, json={"unexpected": True})
+
+    with pytest.raises(LLMError, match="unexpected"):
+        client_with(handler).complete("s", "u")
+
+
+def test_non_numeric_retry_after_falls_back_to_backoff():
+    calls, sleeps = [], []
+
+    def handler(request):
+        calls.append(1)
+        if len(calls) == 1:
+            return httpx.Response(429, headers={"retry-after": "Wed, 21 Oct 2026 07:28:00 GMT"}, json={})
+        return ok_response("done")
+
+    assert client_with(handler, sleeps).complete("s", "u") == "done"
+    assert sleeps == [1.0]

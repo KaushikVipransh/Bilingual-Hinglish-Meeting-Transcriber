@@ -78,3 +78,15 @@ def test_m4a_without_pyav_gives_clear_message(tmp_path, monkeypatch):
     path.write_bytes(b"\x00" * 100)
     with pytest.raises(AudioError, match="PyAV"):
         load_audio(path)
+
+
+def test_over_limit_file_is_rejected_before_decoding(tmp_path, monkeypatch):
+    path = tmp_path / "very_long.wav"
+    sf.write(path, tone(3.0, 16000), 16000)
+
+    def no_full_read(*a, **k):
+        raise AssertionError("whole file decoded before the length check")
+
+    monkeypatch.setattr("sabha.audio.sf.read", no_full_read)
+    with pytest.raises(AudioError, match="longer than"):
+        load_audio(path, max_seconds=2)
