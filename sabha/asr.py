@@ -10,9 +10,30 @@ class Transcriber(Protocol):
     def transcribe(self, audio: Audio) -> list[Segment]: ...
 
 
+# Whisper's standard long-recording safeguards against invented or looping text
+# (e.g. "Thank you very much" repeated over music).
+SAFEGUARDS = {
+    "condition_on_prev_tokens": False,
+    "compression_ratio_threshold": 1.35,
+    "logprob_threshold": -1.0,
+    "no_speech_threshold": 0.6,
+    "temperature": (0.0, 0.2, 0.4, 0.6, 0.8, 1.0),
+}
+
+
+def _norm(text: str) -> str:
+    return " ".join(text.lower().split())
+
+
 def chunks_to_segments(chunks: list[dict]) -> list[Segment]:
-    """Turn Hugging Face pipeline chunks into numbered segments, dropping empty ones."""
-    kept = [c for c in chunks if c["text"].strip()]
+    """Turn Hugging Face pipeline chunks into numbered segments.
+
+    Drops empty chunks and any chunk that repeats the text of the one before it.
+    """
+    kept = []
+    for c in chunks:
+        if c["text"].strip() and not (kept and _norm(kept[-1]["text"]) == _norm(c["text"])):
+            kept.append(c)
     segments = []
     for i, chunk in enumerate(kept):
         start, end = chunk["timestamp"]
@@ -44,12 +65,12 @@ class WhisperTranscriber:
     def transcribe(self, audio: Audio) -> list[Segment]:
         if self._pipe is None:
             self._load()
-        generate_kwargs = {"task": "transcribe"}
+        generate_kwargs = {"task": "transcribe", **SAFEGUARDS}
         if self.language:
             generate_kwargs["language"] = self.language
+        # No chunk_length_s: Whisper's own sequential long-form mode, which supports the safeguards.
         result = self._pipe(
             {"raw": audio.samples, "sampling_rate": audio.sample_rate},
-            chunk_length_s=30,
             return_timestamps=True,
             generate_kwargs=generate_kwargs,
         )

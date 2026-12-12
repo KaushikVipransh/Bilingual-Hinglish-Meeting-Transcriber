@@ -46,3 +46,38 @@ def test_real_whisper_small_transcribes_english_clip():
 
     segs = WhisperTranscriber(language="en").transcribe(load_audio(FIXTURES / "hello.wav"))
     assert "meeting" in " ".join(s.text for s in segs).lower()
+
+
+class RecordingPipe:
+    """Stands in for the Hugging Face pipeline and records how it was called."""
+
+    def __init__(self, chunks):
+        self.chunks = chunks
+        self.kwargs = None
+
+    def __call__(self, inputs, **kwargs):
+        self.kwargs = kwargs
+        return {"chunks": self.chunks}
+
+
+def test_transcriber_uses_long_form_mode_with_hallucination_safeguards():
+    import numpy as np
+
+    from sabha.audio import Audio
+
+    t = WhisperTranscriber()
+    t._pipe = RecordingPipe([{"text": "Hi", "timestamp": (0.0, 1.0)}])
+    t.transcribe(Audio(samples=np.zeros(16000, dtype=np.float32)))
+    assert "chunk_length_s" not in t._pipe.kwargs
+    gen = t._pipe.kwargs["generate_kwargs"]
+    assert gen["condition_on_prev_tokens"] is False
+    assert gen["compression_ratio_threshold"] == 1.35
+    assert gen["no_speech_threshold"] == 0.6
+    assert gen["temperature"][0] == 0.0 and len(gen["temperature"]) > 1
+
+
+def test_consecutive_repeated_segments_are_collapsed():
+    chunks = [{"text": "Thank you very much.", "timestamp": (float(i), float(i + 1))} for i in range(6)]
+    chunks.insert(0, {"text": "Let's start.", "timestamp": (0.0, 0.5)})
+    segs = chunks_to_segments(chunks)
+    assert [s.text for s in segs] == ["Let's start.", "Thank you very much."]
