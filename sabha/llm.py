@@ -1,0 +1,63 @@
+"""Groq chat client (OpenAI-compatible API) with rate-limit retries."""
+
+import os
+import time
+from typing import Callable
+
+import httpx
+
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+DEFAULT_MODEL = "openai/gpt-oss-120b"
+
+
+class LLMError(Exception):
+    """The LLM call failed; the message is shown to the user."""
+
+
+class GroqClient:
+    def __init__(
+        self,
+        api_key: str | None = None,
+        model: str = DEFAULT_MODEL,
+        max_retries: int = 3,
+        transport: httpx.BaseTransport | None = None,
+        sleep: Callable[[float], None] = time.sleep,
+        timeout: float = 120.0,
+    ):
+        self.api_key = api_key
+        self.model = model
+        self.max_retries = max_retries
+        self.sleep = sleep
+        self._http = httpx.Client(transport=transport, timeout=timeout)
+
+    def complete(self, system: str, user: str, json_mode: bool = True) -> str:
+        key = self.api_key or os.environ.get("GROQ_API_KEY")
+        if not key:
+            raise LLMError("No Groq API key: set the GROQ_API_KEY environment variable.")
+
+        body = {
+            "model": self.model,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "temperature": 0.2,
+        }
+        if json_mode:
+            body["response_format"] = {"type": "json_object"}
+
+        for attempt in range(self.max_retries + 1):
+            try:
+                resp = self._http.post(GROQ_URL, json=body, headers={"Authorization": f"Bearer {key}"})
+            except httpx.HTTPError as exc:
+                raise LLMError(f"Could not reach Groq: {exc}") from exc
+
+            if resp.status_code == 429:
+                if attempt == self.max_retries:
+                    break
+                self.sleep(float(resp.headers.get("retry-after", 2 ** attempt)))
+                continue
+            if resp.status_code in (401, 403):
+                raise LLMError("Groq rejected the API key. Check GROQ_API_KEY.")
+            if resp.status_code >= 400:
+                raise LLMError(f"Groq returned error {resp.status_code}: {resp.text[:300]}")
+            return resp.json()["choices"][0]["message"]["content"]
+
+        raise LLMError("Groq rate limit reached. Wait a minute and try again.")
