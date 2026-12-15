@@ -1,0 +1,138 @@
+# Paper Notes
+
+Material for writing the research paper. Engineering status lives in [PROJECT_STATUS.md](PROJECT_STATUS.md); both files are updated together at the end of every phase.
+
+**Last updated:** 15 Dec 2026, after Phase 1
+
+**How to read this file:** each item is marked by how firm it is.
+- **[Fact]** checked against a source or our code.
+- **[Plan]** intended method, not yet carried out.
+- **[Observation]** something we saw once or a few times. Not a result: no test set, no statistics. Use only as motivation or as an anecdote.
+- **[Result]** measured on a defined test set with the planned metrics. None yet.
+
+---
+
+## 1. Working title and framing
+
+**Title (from the project brief):** Bilingual Hinglish Meeting Transcriber and Minutes Generator using Speech Recognition and Large Language Models
+
+**One-sentence pitch:** An end-to-end, free-to-run system that turns code-switched Hindi-English meetings into structured minutes, with a study of how fine-tuning speech recognition affects minutes quality and how the pipeline transfers to Sanskrit.
+
+## 2. Problem and motivation
+
+- **[Fact]** Indian professional meetings often switch between Hindi and English within a sentence (code-switching), and Hindi appears in both Devanagari and Roman script.
+- **[Fact]** Common meeting tools are built mainly for English.
+- **[Observation]** Off-the-shelf Whisper-small, in the Hugging Face chunked mode, produced a repetition loop over background music: "Thank you very much" 25 times in about 25 seconds of a 2.3-minute meeting clip. It also mis-heard words ("Good" as "Grid. Uh"). Errors like these flow into the minutes.
+- **[Observation]** The LLM added a sentence not supported by the transcript ("the agenda was briefly discussed") when given a greeting-only clip. Minutes faithfulness needs checking, not just fluency.
+
+## 3. Related work: the two reference papers
+
+**Gopi Krishna & Thilagam, IEEE AIC 2026**, "Multilingual Speech-to-Text and Automated Meeting Summarization Using NLP and Machine Learning" (DOI 10.1109/AIC70896.2026.198). **[Fact]** from pages 1 and 5 (pages 2–4 and 6–7 not yet read):
+- Seven-stage pipeline: Whisper Large-v3, pyannote 3.1 diarization, LLaMA-3.3-70B summarization and sentiment, two-stage regex + LLM action-item extractor, FAISS retrieval (RAG), Flask/Angular app.
+- Reports WER 5.34%, diarization accuracy 91.3%, summary BERTScore-F1 0.891, action-item F1 0.877, RAG factual accuracy 84.7%; under 90 s for a 30-minute meeting on one T4 GPU.
+- **The authors state all numbers come from just three recordings and should be treated as pilot data.**
+- Uses Google Translate API for 16 output languages.
+
+**Shetty et al., SCRS 2026**, "Multilingual Meeting Transcription and Summarization Using Machine Learning" (DOI 10.56155/978-81-975670-2-5-5). **[Fact]** from the full text:
+- Whisper Large-v3 (Turbo) for transcription, Llama 3 via the Groq API for abstractive summaries in regional scripts.
+- Evaluated on AI4Bharat Kathbath (Kannada, Punjabi) and the IIT Bombay Hindi-English code-switching corpus.
+- Reports Hindi-English WER 12.1%, ROUGE-L 0.77.
+- No fine-tuning; no diarization (listed as future work; cross-talk hurt results).
+- Observes "generative correction": the LLM repaired some ASR errors in its summaries. **Cite this in our error-propagation study (RQ2).**
+
+**Gap we address [Plan]:** neither paper fine-tunes ASR on code-switched speech, measures how ASR errors propagate into minutes on a fixed test set, scores across scripts, or studies a low-resource language like Sanskrit. **Still to verify:** a proper literature search before claiming anything is "first".
+
+Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vistaar (Bhogale et al., Interspeech 2023), MUCS 2021 (Diwan et al., Interspeech 2021), GupShup (Mehnaz et al., EMNLP 2021), QMSum (Zhong et al., 2021), MeetingBank (Hu et al., 2023), IndicVoices (2024), Vāksañcayaḥ (Adiga et al., ACL Findings 2021).
+
+## 4. Research questions and planned contributions
+
+- **RQ1:** How much does fine-tuning Whisper on code-switched data reduce errors on Hinglish meetings, compared with zero-shot Whisper large-v3 and IndicWhisper?
+- **RQ2:** Do LLMs write better Hinglish minutes than a fine-tuned seq2seq baseline (mBART on GupShup), and how much do ASR errors degrade those minutes?
+- **RQ3 (exploratory):** Sanskrit is not a meeting language, so we use it as a low-resource test case: how well do Hindi-trained ASR models handle spoken Sanskrit, and can LLMs write usable Sanskrit minutes of Hinglish meetings?
+
+**Planned contributions:** Hinglish-fine-tuned ASR with script-aware scoring (T-WER); HinglishMeet test set (from YouTube; size open); error-propagation study; Sanskrit transfer study; a deployed system running entirely on free services.
+
+## 5. Data
+
+| Dataset | Role | Notes |
+|---|---|---|
+| MUCS 2021 Hindi-English (OpenSLR 104) | ASR fine-tuning + test (RQ1) | 89.86 h train, 5.18 h test, tech lectures, 16 kHz |
+| MUCS 2021 Hindi (OpenSLR 103) | Extra Hindi data | 95.05 h train, 5.55 h test |
+| Vistaar / IndicWhisper | Baseline model and Hindi test sets | IndicWhisper Hindi avg WER 13.6% on Vistaar Hindi (reported) |
+| IndicVoices | Conversational Hindi | 7,348 h, 22 languages; CC BY 4.0 |
+| GupShup | Hinglish summary baseline | 6,800+ conversations; access by form; fallback: published `midas/gupshup_*` models |
+| AMI | Diarization (DER) | ~100 h English meetings |
+| QMSum, MeetingBank | Minutes structure; long meetings | 232 meetings / ~1,366 meetings |
+| Vāksañcayaḥ | Sanskrit ASR (RQ3) | ~78 h; CC0 |
+| Kathbath (Sanskrit) | Second Sanskrit test set | IndicWhisper-Sanskrit was trained on Vistaar data that includes Kathbath, so it is a reference only, not an unseen test |
+| HinglishMeet (ours) | Final end-to-end test | From YouTube; size and annotation effort open; release links + annotations, not audio |
+
+## 6. Method (as implemented so far)
+
+**Pipeline [Fact]:** audio → 16 kHz mono → Whisper transcription with timestamps → LLM minutes as JSON → web app. Diarization and script normalisation are planned (Phase 3–4).
+
+**Audio [Fact]:** formats WAV/MP3/FLAC/OGG (M4A/WebM via PyAV where available); reject > 30 min; reject RMS < 0.001 as silent; resample with polyphase filtering.
+
+**ASR [Fact]:** `openai/whisper-small`, Hugging Face transformers, **sequential long-form decoding** (no fixed 30 s chunking) with: `condition_on_prev_tokens=False`, `compression_ratio_threshold=1.35`, `logprob_threshold=-1.0`, `no_speech_threshold=0.6`, temperature fallback (0.0, 0.2, 0.4, 0.6, 0.8, 1.0). Consecutive identical segments are collapsed.
+
+**Minutes [Fact]:**
+- LLM `openai/gpt-oss-120b` via Groq, temperature 0.2, JSON mode, `reasoning_effort=low`, `max_completion_tokens=4096`.
+- Transcript lines given as `[id] SPEAKER (mm:ss): text`.
+- Output schema: summary, decisions, action items (task, owner or null, deadline or null, `segment_ids`), open questions.
+- Prompt rules: use only the transcript; empty lists instead of invented items; null for unstated owner or deadline.
+- **Grounding check:** `segment_ids` that do not exist in the transcript are removed.
+- **Script check:** for Hindi and Sanskrit, at least 50% of the summary's letters must be Devanagari, else one retry with a reminder, then an error.
+- Malformed JSON: one retry, then an error.
+
+**Planned [Plan]:** LoRA fine-tuning of Whisper on MUCS; pyannote diarization with DER; splitting long transcripts; mBART baseline; T-WER; bootstrap 95% confidence intervals over meetings; Sanskrit automatic checks.
+
+## 7. Evaluation plan [Plan]
+
+| Stage | Metrics |
+|---|---|
+| ASR | WER, CER, T-WER |
+| Diarization | DER on AMI and HinglishMeet |
+| Minutes | ROUGE-L, BERTScore, action-item F1; three transcript sources (reference, zero-shot, fine-tuned) |
+| Human (Hinglish) | 1–5 faithfulness and usefulness; raters outside the team, blind to system |
+| Sanskrit minutes | Back-translation + BERTScore, word-validity rate, LLM-as-judge; each check validated on deliberately broken Sanskrit |
+| System | Processing time, GPU memory, free-quota use |
+
+Test meetings are never used for training or prompt tuning; models and prompts are frozen before the single final test run.
+
+## 8. Observations so far (Phase 1, not results)
+
+All from one 2.3-minute English meeting clip (from YouTube, ending in music) unless stated. n = 1; use only as anecdotes or motivation.
+
+| # | What we saw | Possible use in paper |
+|---|---|---|
+| O1 | Chunked Whisper-small: 25 repeated "Thank you very much" segments over closing music. Long-form decoding with safeguards: 0 repeats, sentence-level timestamps, a missed final sentence recovered, "Grid. Uh" corrected to "Good". | Motivates decoding choice; hallucination over non-speech |
+| O2 | Processing time on an 8-core laptop CPU: about 3 min (chunked) vs 96 s (long-form) including the LLM call. Cause not isolated; the repetition loop may account for part. | System section; motivates GPU deployment |
+| O3 | Groq gpt-oss-120b, Sanskrit minutes, ~1,550 prompt tokens: default reasoning used 1,153 of 1,655 output tokens on reasoning; low effort used 149 of 385. A default-effort run once failed by hitting the output limit. | Practical note on reasoning models for non-Latin output |
+| O4 | Sanskrit minutes requested 6 times with the same transcript: Devanagari output 6/6. Technical terms (UI, authentication) stayed in English; occasional Hindi word ("पहले"). | RQ3 qualitative example |
+| O5 | Greeting-only clip: lists correctly empty, but summary invented a sentence about the agenda. | Faithfulness motivation (RQ2) |
+
+## 9. Limitations to state
+
+- HinglishMeet is small and sourced from YouTube, not private meetings; not released as audio.
+- MUCS is lecture speech, not meetings.
+- Sanskrit minutes are evaluated automatically, without human raters.
+- Free-tier services (Groq, ZeroGPU) have quotas and may change during the project.
+- Reference-paper comparisons are indirect: different test data.
+
+## 10. References (to complete)
+
+1. Radford et al., Robust Speech Recognition via Large-Scale Weak Supervision (Whisper).
+2. Bhogale et al., Vistaar: Diverse Benchmarks and Training Sets for Indian Language ASR, Interspeech 2023. https://github.com/AI4Bharat/vistaar
+3. Diwan et al., MUCS 2021, Interspeech 2021, DOI 10.21437/Interspeech.2021-1339. https://www.openslr.org/104
+4. Mehnaz et al., GupShup, EMNLP 2021. https://aclanthology.org/2021.emnlp-main.499
+5. Adiga et al., Automatic Speech Recognition in Sanskrit: A New Speech Corpus and Modelling Insights, Findings of ACL 2021.
+6. IndicVoices, Findings of ACL 2024. https://huggingface.co/datasets/ai4bharat/IndicVoices
+7. Zhong et al., QMSum, 2021. Hu et al., MeetingBank, 2023 (arXiv 2305.17529).
+8. Gopi Krishna & Thilagam, IEEE AIC 2026, DOI 10.1109/AIC70896.2026.198.
+9. Shetty et al., SCRS 2026, DOI 10.56155/978-81-975670-2-5-5.
+
+## Update log
+
+| Date | Phase | Added |
+|---|---|---|
+| 15 Dec 2026 | 0–1 | Sections 1–10 created; method as implemented; observations O1–O5 |

@@ -1,0 +1,117 @@
+# Project Status and Handoff
+
+**Read this first** if you are joining the project or starting a new Claude session. It records what has been built, what was decided and why, and what comes next. The paper-facing companion is [PAPER_NOTES.md](PAPER_NOTES.md). Both are updated together at the end of every phase.
+
+**Last updated:** 15 Dec 2026, after Phase 1 · **Current phase:** Phase 2 (Data) and Phase 3 (Speech recognition) not started
+
+## The project in one paragraph
+
+**Sabha** is a final-year project: a web app that takes a recording of an Indian meeting where people mix Hindi and English (Hinglish), produces a transcript, and writes structured minutes (summary, decisions, action items with owner and deadline, open questions) in English, Roman Hinglish, Devanagari Hindi or Sanskrit. It comes with a research paper on three questions: does fine-tuning Whisper on code-switched speech help (RQ1), how do LLM minutes compare with a seq2seq baseline and how much do transcription errors hurt them (RQ2), and how does the system transfer to Sanskrit as a low-resource language (RQ3).
+
+Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Datasets.pdf) · [Implementation_Plan.md](Implementation_Plan.md) (roadmap, dates, owners) · [plans/](plans/) (detailed task list per phase)
+
+## Phase status
+
+| Phase | Planned dates | Status |
+|---|---|---|
+| 0. Setup | 11–20 Dec | **Code done.** Team tasks still open (see below) |
+| 1. Basic working version | 21 Dec – 10 Jan | **Done 13 Dec** |
+| 2. Data | 15 Dec – 31 Jan | Not started |
+| 3. Speech recognition (RQ1) | 11 Jan – 21 Feb | Not started |
+| 4. Speakers and minutes (RQ2) | 1 Feb – 7 Mar | Not started |
+| 5. App and deployment | 15 Feb – 21 Mar | Not started (may be moved earlier, see Next steps) |
+| 6. Sanskrit (RQ3) | 8 Mar – 4 Apr | Not started |
+| 7. Final evaluation | 5–25 Apr | Not started |
+| 8. Paper and demo | 26 Apr – 20 May | Not started |
+
+## What works now
+
+- `python app.py` opens a local Gradio page at http://127.0.0.1:7860.
+- Upload or record audio (WAV, MP3, FLAC, OGG; M4A/WebM only where PyAV works) → Whisper-small transcript → Groq writes minutes in the chosen language.
+- Changing the language after a run rewrites the minutes in about 10 s without transcribing again.
+- Rejects silent, empty, corrupt, unsupported and over-30-minute files with clear messages.
+- 52 automatic tests; they run on GitHub on every push and pass.
+- Tested on one real 2.3-minute English meeting clip: 96 s on an 8-core laptop CPU, minutes produced in Sanskrit.
+
+**Not yet:** speaker labels (everyone is `SPEAKER_00`), Hinglish fine-tuning, long meetings (transcripts over 20,000 characters are refused), export to PDF/DOCX, deployment.
+
+## Setup for a new teammate
+
+1. Clone the repo. Create the virtual environment **outside OneDrive** (model libraries are about 1 GB):
+   `python -m venv ~/.venvs/sabha`, activate it, then `pip install -e ".[asr,app,dev]"`.
+2. Get a free Groq API key and set it as `GROQ_API_KEY` (Windows: `setx GROQ_API_KEY "key"`, then open a new terminal). Never put it in code or chat.
+3. `pytest` runs the fast tests (no downloads, no key). `pytest --runslow` also runs the real Whisper model.
+4. `python app.py` starts the app.
+
+## Code map
+
+| File | Responsibility |
+|---|---|
+| `sabha/schema.py` | Shared types: `Segment`, `ActionItem`, `Minutes`; language codes `en, hinglish, hi, sa` |
+| `sabha/audio.py` | Load audio, convert to 16 kHz mono, validate (length, silence, format) |
+| `sabha/asr.py` | Whisper transcription with anti-hallucination settings; `Transcriber` interface |
+| `sabha/llm.py` | Groq client: retries, rate limits, token settings |
+| `sabha/minutes.py` | Prompt, JSON parsing, validation, language-script check |
+| `sabha/pipeline.py` | Runs audio → transcript → minutes |
+| `sabha/render.py` | Turns results into the table and Markdown the app shows |
+| `app.py` | Gradio web app |
+| `tests/` | One test file per module; `fixtures/hello.wav` is a synthetic English clip |
+
+## Decisions made, and why
+
+| Decision | Why | Revisit if |
+|---|---|---|
+| Host on Hugging Face **ZeroGPU (Gradio)**, not Docker | Docker Spaces now need a paid plan; free accounts get up to 2 ZeroGPU Spaces | HF changes free tier again |
+| **Groq `openai/gpt-oss-120b`**; no Gemini | Free; Gemini's free tier uses content to improve Google's products | Groq limits tighten (reported 100 requests/day from 14 Dec 2026) |
+| Groq `reasoning_effort: low`, `max_completion_tokens: 4096` | At default effort ~70% of output was hidden reasoning; Sanskrit minutes hit the limit | Minutes quality drops noticeably |
+| Whisper **long-form mode** with safeguards (no `chunk_length_s`) | Chunked mode looped "Thank you very much" 25× over music; long-form removed it | Fine-tuned model behaves differently |
+| Audio read with `soundfile`; PyAV optional | Windows Smart App Control blocks PyAV's DLLs on the lead's laptop | Deploying to Linux (PyAV works there) |
+| Minutes refuse empty transcripts | Prevents the LLM inventing minutes from nothing | Never |
+| Hindi/Sanskrit minutes must be ≥50% Devanagari letters, else one retry | Model sometimes answers in English | Needed for mixed technical vocabulary |
+| Metric **T-WER** (WER after converting both texts to one script) | "MER" was ambiguous | — |
+| Sanskrit framed as a **low-resource test case**, not a meeting language | Sanskrit isn't used in meetings | Mentor disagrees |
+| Sanskrit data: **Vāksañcayaḥ** (main) + **Kathbath** (second test set); Itihāsa dropped | Itihāsa is epic verse, a poor match for modern minutes | — |
+| Sanskrit minutes scored **automatically** (back-translation + BERTScore, word-validity rate, LLM-as-judge) | Team chose no human rating | Reviewers demand human validation |
+
+## Open decisions
+
+- **HinglishMeet test set:** recordings will come from **YouTube** (team's choice). Still open: how many, how much to transcribe (64 h of manual transcription was too much), Creative Commons only or not. Recommended: release links and our annotations only, never the audio.
+- When to move deployment (Phase 5) earlier, to fix CPU slowness.
+
+## Team actions still open (from Phase 0)
+
+- [ ] Accept dataset terms on Hugging Face: IndicVoices, Kathbath, IndicConformer, pyannote
+- [ ] Kaggle accounts with phone verification (GPU access)
+- [ ] AIKosh sign-up (Vāksañcayaḥ); GupShup access form
+- [ ] Read both reference papers fully; check our "first" claims
+- [x] Groq key created and set on the lead's laptop
+- [x] Lead's Hugging Face account is over 30 days old (can host ZeroGPU)
+
+## Known issues (deferred)
+
+- LLM `segment_ids` given as strings (`"1"`) are dropped instead of converted.
+- `.m4a`/`.webm` files are fully decoded before the length check.
+- Groq HTTP connection never explicitly closed.
+- Minutes summaries can include an invented sentence (seen once on a greeting-only clip). Phase 4 addresses faithfulness.
+- On CPU, a 2.3-minute recording takes about 1.5 minutes; GPU deployment is the fix.
+
+## Next steps
+
+1. **Phase 2:** Kaggle notebook to download and check MUCS 2021 Hindi-English (OpenSLR 104); manifests. Notebook written by Claude, run by a teammate in their Kaggle account.
+2. Optionally move a first ZeroGPU deployment forward (needs a Space created and a one-time Hugging Face login on the laptop).
+
+## How we work
+
+- Work on a branch per phase; merge into `main` and push when the phase is done.
+- Tests first: every change starts with a failing test.
+- No Claude co-author lines in commits or pull requests.
+- Never commit keys, `.env`, audio, datasets or model files (`.gitignore` covers these).
+- At the end of every phase, update **this file and [PAPER_NOTES.md](PAPER_NOTES.md) in the same commit**.
+
+## Changelog
+
+| Date | Phase | What changed |
+|---|---|---|
+| 9–12 Dec 2026 | Planning | Scope, dataset list, implementation plan; Sanskrit reframed; free hosting switched to ZeroGPU |
+| 12 Dec 2026 | 0–1 | Package skeleton, CI, audio, Whisper, Groq client, minutes, pipeline, Gradio app (42 tests) |
+| 12–13 Dec 2026 | 1 fixes | Long-form Whisper safeguards (removed repetition loop), language rewrite on dropdown change, Devanagari check, Groq low reasoning effort (52 tests); merged to `main` |
