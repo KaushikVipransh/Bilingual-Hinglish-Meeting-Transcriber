@@ -39,8 +39,13 @@ def _read_pairs(path: Path) -> dict[str, str]:
 
 
 def read_kaldi(split_dir: str | Path) -> list[Utterance]:
-    """Read one split folder (`train/` or `test/`), keeping the file order."""
+    """Read one split folder, keeping the file order.
+
+    `train/` and `test/` keep their text in `transcripts/`; the blind test's `hindi/` uses `files/`.
+    """
     folder = Path(split_dir) / "transcripts"
+    if not folder.exists():
+        folder = Path(split_dir) / "files"
     text = _read_pairs(folder / "text")
     speaker = _read_pairs(folder / "utt2spk")
     utterances = []

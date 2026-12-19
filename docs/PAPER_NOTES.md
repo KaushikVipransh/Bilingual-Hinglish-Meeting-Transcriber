@@ -2,7 +2,7 @@
 
 Material for writing the research paper. Engineering status lives in [PROJECT_STATUS.md](PROJECT_STATUS.md); both files are updated together at the end of every phase.
 
-**Last updated:** 19 Dec 2026, during Phase 2
+**Last updated:** 19 Dec 2026, during Phase 2 (Phase 3 metrics built early)
 
 **How to read this file:** each item is marked by how firm it is.
 - **[Fact]** checked against a source or our code.
@@ -42,6 +42,13 @@ Material for writing the research paper. Engineering status lives in [PROJECT_ST
 
 **Gap we address [Plan]:** neither paper fine-tunes ASR on code-switched speech, measures how ASR errors propagate into minutes on a fixed test set, scores across scripts, or studies a low-resource language like Sanskrit. **Still to verify:** a proper literature search before claiming anything is "first".
 
+**Diwan et al., MUCS 2021, Interspeech 2021** (source of our main ASR data). **[Fact]** from the paper:
+- **Defines T-WER**: an English reference word also counts as correct when written in its native-script transliteration. **This is prior work; we use it and must not claim it.** Emond et al. (SLT 2018) proposed the related toWER.
+- Sentence overlap with training (Hindi-English): **33.9% for the test set, 2.1% for the blind test**.
+- Training timestamps are partly misaligned. Re-aligning them improved their transformer from 27.7 to 25.9 WER (test) and 33.65 to 31.19 (blind).
+- No real speaker information; each tutorial is treated as one speaker.
+- Hindi-English blind test, re-aligned training data, WER / T-WER: GMM-HMM 24.66 / 22.72, TDNN 29.03 / 26.20, Transformer 31.19 / 29.80. Later work (arXiv 2203.16578) reports 21.77 / 20.75.
+
 Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vistaar (Bhogale et al., Interspeech 2023), MUCS 2021 (Diwan et al., Interspeech 2021), GupShup (Mehnaz et al., EMNLP 2021), QMSum (Zhong et al., 2021), MeetingBank (Hu et al., 2023), IndicVoices (2024), Vāksañcayaḥ (Adiga et al., ACL Findings 2021).
 
 ## 4. Research questions and planned contributions
@@ -50,7 +57,7 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 - **RQ2:** Do LLMs write better Hinglish minutes than a fine-tuned seq2seq baseline (mBART on GupShup), and how much do ASR errors degrade those minutes?
 - **RQ3 (exploratory):** Sanskrit is not a meeting language, so we use it as a low-resource test case: how well do Hindi-trained ASR models handle spoken Sanskrit, and can LLMs write usable Sanskrit minutes of Hinglish meetings?
 
-**Planned contributions:** Hinglish-fine-tuned ASR with script-aware scoring (T-WER); HinglishMeet test set (from YouTube; size open); error-propagation study; Sanskrit transfer study; a deployed system running entirely on free services.
+**Planned contributions:** Whisper fine-tuned on Hinglish, scored with the existing T-WER metric; HinglishMeet test set (from YouTube; size open); error-propagation study; Sanskrit transfer study; a deployed system running entirely on free services.
 
 ## 5. Data
 
@@ -67,9 +74,9 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 | Kathbath (Sanskrit) | Second Sanskrit test set | IndicWhisper-Sanskrit was trained on Vistaar data that includes Kathbath, so it is a reference only, not an unseen test |
 | HinglishMeet (ours) | Final end-to-end test | From YouTube; size and annotation effort open; release links + annotations, not audio |
 
-**MUCS Hindi-English test split, measured by us [Fact]:** 3,136 utterances, 30 recordings, 30 speaker IDs, 5.18 h. Utterance length 1.0–41.0 s, median 5.0 s. 37,611 words: 75.0% contain Devanagari, 24.1% are Roman. 80% of utterances (2,509) mix both scripts. 244 utterances repeat a sentence found elsewhere in the split.
+**MUCS Hindi-English test split, measured by us [Fact]:** 3,136 utterances, 30 recordings, 30 speaker IDs (one per tutorial, not verified speakers), 5.18 h. Utterance length 1.0–41.0 s, median 5.0 s. 37,611 words: 75.0% contain Devanagari, 24.1% are Roman. 80% of utterances (2,509) mix both scripts. 244 utterances repeat a sentence found elsewhere in the split.
 
-**Inconsistent spelling in the MUCS references [Fact]:** the same English word appears in both scripts in the test transcripts, so plain WER penalises correct words. This is the main argument for T-WER.
+**Inconsistent spelling in the MUCS references [Fact]:** the same English word appears in both scripts in the test transcripts, so plain WER penalises correct words. This is why we report T-WER as well.
 
 | Word | Devanagari count | Roman count |
 |---|---|---|
@@ -82,11 +89,13 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 
 **Training-data cleaning [Fact: implemented; counts for the full corpus pending]:** drop utterances that are empty, under 0.5 s, over 30 s, or whose text rate is below 2 or above 30 characters per second (a sign of wrong timing). Validation is 5% of the audio, split by whole recordings (seed 13). The test split is not filtered.
 
+**MUCS Hindi-English blind test, our main RQ1 test set, measured by us [Fact]:** 4,034 utterances, 35 recordings, 6.24 h, median 5.0 s, longest 37.0 s. 47,764 words: 65.8% contain Devanagari, 32.0% are Roman. 8 references are empty. No recordings shared with the regular test. The authors' mapping has 1,315 Devanagari spellings, each with one English word. Only 20 blind reference words are English in Devanagari by that mapping, against 1,973 in the regular test. The mapping was built for the blind test, so it covers 82.5% of Roman words there (12,601 of 15,279) and 64.0% in the regular test (5,826 of 9,098): **T-WER on the regular test is less complete.**
+
 **To report once the full run is done:** speaker and sentence overlap between train and test.
 
 ## 6. Method (as implemented so far)
 
-**Pipeline [Fact]:** audio → 16 kHz mono → Whisper transcription with timestamps → LLM minutes as JSON → web app. Diarization and script normalisation are planned (Phase 3–4).
+**Pipeline [Fact]:** audio → 16 kHz mono → Whisper transcription with timestamps → LLM minutes as JSON → web app. Diarization is planned (Phase 4).
 
 **Audio [Fact]:** formats WAV/MP3/FLAC/OGG (M4A/WebM via PyAV where available); reject > 30 min; reject RMS < 0.001 as silent; resample with polyphase filtering.
 
@@ -101,13 +110,19 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 - **Script check:** for Hindi and Sanskrit, at least 50% of the summary's letters must be Devanagari, else one retry with a reminder, then an error.
 - Malformed JSON: one retry, then an error.
 
-**Planned [Plan]:** LoRA fine-tuning of Whisper on MUCS; pyannote diarization with DER; splitting long transcripts; mBART baseline; T-WER; bootstrap 95% confidence intervals over meetings; Sanskrit automatic checks.
+**Scoring [Fact]:** WER, CER and T-WER, pooled over the test set (total errors / total reference length).
+- Normalisation of both texts: Unicode NFKD, nukta removed, NFC, lowercase, Devanagari digits to 0–9, apostrophes and zero-width characters removed, words split where the script changes, other punctuation removed.
+- T-WER uses the authors' mapping. **Difference to state:** they convert only the hypothesis; we convert the reference too, because the regular test references use both scripts.
+- Words output where the reference is empty count as errors; the authors' script skips those utterances and keeps punctuation. For comparison with published numbers, run their `compute_wer.py`.
+- Sanity check on the blind references (synthetic, not a model result): rewriting every mappable English word in Devanagari gives WER 26.70% and T-WER 0.00%; the authors' conversion rule gives 0.04%, the 20 words above.
+
+**Planned [Plan]:** LoRA fine-tuning of Whisper on MUCS; pyannote diarization with DER; splitting long transcripts; mBART baseline; bootstrap 95% confidence intervals over meetings; Sanskrit automatic checks.
 
 ## 7. Evaluation plan [Plan]
 
 | Stage | Metrics |
 |---|---|
-| ASR | WER, CER, T-WER |
+| ASR | WER, CER, T-WER on the MUCS blind test (main), MUCS test and HinglishMeet |
 | Diarization | DER on AMI and HinglishMeet |
 | Minutes | ROUGE-L, BERTScore, action-item F1; three transcript sources (reference, zero-shot, fine-tuned) |
 | Human (Hinglish) | 1–5 faithfulness and usefulness; raters outside the team, blind to system |
@@ -132,6 +147,8 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 
 - HinglishMeet is small and sourced from YouTube, not private meetings; not released as audio.
 - MUCS is lecture speech, not meetings.
+- The regular MUCS test shares 33.9% of its sentences with training, so fine-tuned scores on it are optimistic; the blind test is the main figure.
+- T-WER only forgives words in the mapping file.
 - Sanskrit minutes are evaluated automatically, without human raters.
 - Free-tier services (Groq, ZeroGPU) have quotas and may change during the project.
 - Reference-paper comparisons are indirect: different test data.
@@ -140,13 +157,14 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 
 1. Radford et al., Robust Speech Recognition via Large-Scale Weak Supervision (Whisper).
 2. Bhogale et al., Vistaar: Diverse Benchmarks and Training Sets for Indian Language ASR, Interspeech 2023. https://github.com/AI4Bharat/vistaar
-3. Diwan et al., MUCS 2021, Interspeech 2021, DOI 10.21437/Interspeech.2021-1339. https://www.openslr.org/104
+3. Diwan et al., MUCS 2021, Interspeech 2021, DOI 10.21437/Interspeech.2021-1339. https://www.openslr.org/104 (data, T-WER definition, mapping file)
 4. Mehnaz et al., GupShup, EMNLP 2021. https://aclanthology.org/2021.emnlp-main.499
 5. Adiga et al., Automatic Speech Recognition in Sanskrit: A New Speech Corpus and Modelling Insights, Findings of ACL 2021.
 6. IndicVoices, Findings of ACL 2024. https://huggingface.co/datasets/ai4bharat/IndicVoices
 7. Zhong et al., QMSum, 2021. Hu et al., MeetingBank, 2023 (arXiv 2305.17529).
 8. Gopi Krishna & Thilagam, IEEE AIC 2026, DOI 10.1109/AIC70896.2026.198.
 9. Shetty et al., SCRS 2026, DOI 10.56155/978-81-975670-2-5-5.
+10. Emond et al., Transliteration Based Approaches to Improve Code-Switched Speech Recognition Performance, SLT 2018 (toWER).
 
 ## Update log
 
@@ -154,3 +172,4 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 |---|---|---|
 | 15 Dec 2026 | 0–1 | Sections 1–10 created; method as implemented; observations O1–O5 |
 | 19 Dec 2026 | 2 (part) | MUCS licence, test-split statistics, script inconsistency table, cleaning rules |
+| 19 Dec 2026 | 3 (part) | T-WER credited to Diwan et al. and removed from our contributions; blind test statistics and published baselines; scoring method |

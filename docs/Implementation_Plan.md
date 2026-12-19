@@ -32,7 +32,7 @@ Checked on 11 Dec 2026; the scope PDF and README were updated to match on 12 Dec
 | FastAPI in Docker on free Hugging Face Spaces | Docker Spaces now [need a paid plan](https://huggingface.co/docs/hub/en/spaces-overview) | A **Gradio app on ZeroGPU**: free accounts get [up to 2](https://huggingface.co/docs/hub/en/spaces-zerogpu), with a real GPU |
 | React, Vercel, Supabase login | Extra parts that the free setup does not need | Gradio provides the interface. Nothing is stored; users download their minutes. React and login become stretch goals |
 | Groq or Gemini | Gemini's free tier uses content to improve Google's products. Groq's free tier no longer lists Llama | **Groq with `gpt-oss-120b`**. No Gemini for real recordings |
-| "MER" metric | Ambiguous: it also means "match error rate" | **T-WER**: WER after converting both texts to one script |
+| "MER" metric | Ambiguous: it also means "match error rate" | **T-WER** (Diwan et al., 2021): WER that accepts an English word in either script |
 
 **Free hosting limits to design around:**
 - The Hugging Face account must have a verified email and be **more than 30 days old** to host a ZeroGPU app.
@@ -129,8 +129,8 @@ Connect every step using ready-made models before improving any of them.
 
 ## Phase 3: Speech recognition, RQ1 (11 Jan – 21 Feb)
 
-- [ ] `script.py` and `evaluation/`: WER, CER and T-WER, with hand-checked tests
-- [ ] **Baselines** on MUCS test and HinglishMeet development: `whisper-small`, `whisper-large-v3`, IndicWhisper (Hindi)
+- [x] `script.py` and `evaluation/`: WER, CER and T-WER, with hand-checked tests
+- [ ] **Baselines** on MUCS blind test (main), MUCS test and HinglishMeet development: `whisper-small`, `whisper-large-v3`, IndicWhisper (Hindi)
 - [ ] LoRA fine-tune `whisper-small` on MUCS: first on 1 hour of data to prove it works, then all of it
 - [ ] Save a checkpoint every 500 steps, because Kaggle sessions end without warning
 - [ ] Error analysis: where in the sentence switches fail, English words, names

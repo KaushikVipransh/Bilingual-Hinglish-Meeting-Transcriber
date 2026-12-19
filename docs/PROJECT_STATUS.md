@@ -2,7 +2,7 @@
 
 **Read this first** if you are joining the project or starting a new Claude session. It records what has been built, what was decided and why, and what comes next. The paper-facing companion is [PAPER_NOTES.md](PAPER_NOTES.md). Both are updated together at the end of every phase.
 
-**Last updated:** 19 Dec 2026 · **Current phase:** Phase 2 (Data), in progress
+**Last updated:** 19 Dec 2026 · **Current phase:** Phase 2 (Data) in progress; Phase 3 metrics built early
 
 ## The project in one paragraph
 
@@ -16,8 +16,8 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 |---|---|---|
 | 0. Setup | 11–20 Dec | **Code done.** Team tasks still open (see below) |
 | 1. Basic working version | 21 Dec – 10 Jan | **Done 13 Dec** |
-| 2. Data | 15 Dec – 31 Jan | **In progress.** MUCS notebook written and tested locally; full run on Kaggle pending. HinglishMeet not started |
-| 3. Speech recognition (RQ1) | 11 Jan – 21 Feb | Not started |
+| 2. Data | 15 Dec – 31 Jan | **In progress.** MUCS notebooks (01 train/test, 02 blind test) written and tested locally; full runs on Kaggle pending. HinglishMeet not started |
+| 3. Speech recognition (RQ1) | 11 Jan – 21 Feb | **Metrics done** (WER, CER, T-WER); baselines and fine-tuning not started |
 | 4. Speakers and minutes (RQ2) | 1 Feb – 7 Mar | Not started |
 | 5. App and deployment | 15 Feb – 21 Mar | Not started (may be moved earlier, see Next steps) |
 | 6. Sanskrit (RQ3) | 8 Mar – 4 Apr | Not started |
@@ -30,7 +30,8 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 - Upload or record audio (WAV, MP3, FLAC, OGG; M4A/WebM only where PyAV works) → Whisper-small transcript → Groq writes minutes in the chosen language.
 - Changing the language after a run rewrites the minutes in about 10 s without transcribing again.
 - Rejects silent, empty, corrupt, unsupported and over-30-minute files with clear messages.
-- 52 automatic tests; they run on GitHub on every push and pass.
+- WER, CER and T-WER scoring (`evaluation/metrics.py`), checked on the real MUCS blind test.
+- 95 automatic tests (one, the real Whisper model, only with `--runslow`); GitHub runs the fast ones on every push.
 - Tested on one real 2.3-minute English meeting clip: 96 s on an 8-core laptop CPU, minutes produced in Sanskrit.
 
 **Not yet:** speaker labels (everyone is `SPEAKER_00`), Hinglish fine-tuning, long meetings (transcripts over 20,000 characters are refused), export to PDF/DOCX, deployment.
@@ -57,6 +58,9 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | `app.py` | Gradio web app |
 | `training/mucs.py` | Read, clean, split and summarise MUCS; write manifests |
 | `notebooks/01_prepare_mucs.ipynb` | Kaggle notebook that runs the above on the full corpus |
+| `notebooks/02_prepare_mucs_blind.ipynb` | Same for the blind test; also saves the T-WER mapping and the official scorer |
+| `sabha/script.py` | Text normalisation for mixed Devanagari/Roman text |
+| `evaluation/metrics.py` | WER, CER, T-WER, and the loader for the MUCS English word mapping |
 | `tests/` | One test file per module; `fixtures/hello.wav` is a synthetic English clip |
 
 ## Decisions made, and why
@@ -70,12 +74,13 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | Audio read with `soundfile`; PyAV optional | Windows Smart App Control blocks PyAV's DLLs on the lead's laptop | Deploying to Linux (PyAV works there) |
 | Minutes refuse empty transcripts | Prevents the LLM inventing minutes from nothing | Never |
 | Hindi/Sanskrit minutes must be ≥50% Devanagari letters, else one retry | Model sometimes answers in English | Needed for mixed technical vocabulary |
-| Metric **T-WER** (WER after converting both texts to one script) | "MER" was ambiguous | — |
+| Metric **T-WER**, as defined by the MUCS 2021 authors, using their mapping file | "MER" was ambiguous; MUCS writes the same word in both scripts. **It is published work: cite it, never claim it as ours** | — |
+| **MUCS blind test is the main RQ1 test set**; the regular test is secondary | The authors report 33.9% of regular test sentences also occur in training, against 2.1% for the blind test; blind timings were corrected by hand | — |
+| Two scorers: ours for our tables, the authors' `compute_wer.py` for comparing with published numbers | Theirs keeps punctuation and skips empty references; ours does neither | — |
 | Sanskrit framed as a **low-resource test case**, not a meeting language | Sanskrit isn't used in meetings | Mentor disagrees |
 | Sanskrit data: **Vāksañcayaḥ** (main) + **Kathbath** (second test set); Itihāsa dropped | Itihāsa is epic verse, a poor match for modern minutes | — |
 | Sanskrit minutes scored **automatically** (back-translation + BERTScore, word-validity rate, LLM-as-judge) | Team chose no human rating | Reviewers demand human validation |
-
-| MUCS cleaning applies to **training data only**; the official test split is never filtered | Keeps our test scores comparable with published ones | — |
+| MUCS cleaning applies to **training data only**; the official test splits are never filtered | Keeps our test scores comparable with published ones | — |
 | Validation = 5% of audio, whole recordings held out, seed 13 | The same recording in train and validation would inflate scores | — |
 | Manifests store `start`/`end` in the full recording instead of cut clips | Avoids a second copy of the audio on Kaggle's limited disk | Loading is too slow in training |
 
@@ -83,6 +88,8 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 
 - **HinglishMeet test set:** recordings will come from **YouTube** (team's choice). Still open: how many, how much to transcribe (64 h of manual transcription was too much), Creative Commons only or not. Recommended: release links and our annotations only, never the audio.
 - When to move deployment (Phase 5) earlier, to fix CPU slowness.
+- Whether to re-align the MUCS training audio before fine-tuning. The authors did, and it improved their results; our cleaning only drops the clearly wrong segments. Decide after listening to the 50 clips.
+- What CC BY-SA 4.0 (MUCS) means for releasing fine-tuned weights.
 
 ## Team actions still open (from Phase 0)
 
@@ -103,10 +110,10 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 
 ## Next steps
 
-1. **Phase 2:** run `notebooks/01_prepare_mucs.ipynb` on Kaggle (Internet on, no GPU), listen to the 50 sample clips, and send back the printed report. The notebook clones `main`, so `phase-2` must be merged and pushed first.
-2. Optionally move a first ZeroGPU deployment forward (needs a Space created and a one-time Hugging Face login on the laptop).
-
-3. **Phase 3 prerequisite:** T-WER script normalisation, because MUCS spells the same word in both scripts.
+1. **Phase 2:** run `notebooks/01_prepare_mucs.ipynb` on Kaggle (Internet on, no GPU), listen to the 50 sample clips, and send back the printed report.
+2. Run `notebooks/02_prepare_mucs_blind.ipynb` the same way (about 1 GB). It clones `main`, so `phase-3-metrics` must be merged and pushed first.
+3. **Phase 3:** score the ready-made models (`whisper-small`, `whisper-large-v3`, IndicWhisper) on the blind test.
+4. Optionally move a first ZeroGPU deployment forward (needs a Space created and a one-time Hugging Face login on the laptop).
 
 ## How we work
 
@@ -124,3 +131,4 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | 12 Dec 2026 | 0–1 | Package skeleton, CI, audio, Whisper, Groq client, minutes, pipeline, Gradio app (42 tests) |
 | 12–13 Dec 2026 | 1 fixes | Long-form Whisper safeguards (removed repetition loop), language rewrite on dropdown change, Devanagari check, Groq low reasoning effort (52 tests); merged to `main` |
 | 19 Dec 2026 | 2 (part) | MUCS parser, cleaning, validation split, manifests and Kaggle notebook (64 tests) |
+| 19 Dec 2026 | 3 (part) | WER, CER, T-WER; blind test chosen as main test set, with its own notebook; T-WER credited to its authors (95 tests) |

@@ -22,7 +22,7 @@ app = ["gradio"]
 dev = ["pytest"]
 
 [tool.setuptools]
-packages = ["sabha", "training"]
+packages = ["sabha", "training", "evaluation"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

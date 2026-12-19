@@ -77,7 +77,7 @@ Audio → noise reduction + voice activity detection
 
 | Stage | Metrics |
 |---|---|
-| Speech recognition | WER, CER, T-WER (WER after converting both texts to one script) |
+| Speech recognition | WER, CER, T-WER (WER that accepts an English word in either script; Diwan et al., 2021) |
 | Diarization | DER |
 | Minutes | ROUGE-L, BERTScore, action-item F1 |
 | Human | 1–5 rating for faithfulness and usefulness |

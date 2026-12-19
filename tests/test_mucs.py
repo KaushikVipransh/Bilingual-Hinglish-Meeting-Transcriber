@@ -30,6 +30,12 @@ def test_read_kaldi_joins_text_timing_and_speaker(kaldi_dir):
     assert (utts[1].recording, utts[1].speaker, utts[1].start, utts[1].end) == ("recA", "s1", 2.5, 4.0)
 
 
+def test_read_kaldi_also_reads_the_blind_test_layout(kaldi_dir):
+    (kaldi_dir / "transcripts").rename(kaldi_dir / "files")
+    (kaldi_dir / "files" / "text").write_text("u0 file खोलें\nu1\n", encoding="utf-8")
+    assert [u.text for u in read_kaldi(kaldi_dir)] == ["file खोलें", ""]  # some blind references are empty
+
+
 def test_read_kaldi_reports_segment_without_text(kaldi_dir):
     (kaldi_dir / "transcripts" / "text").write_text("u0 only one\n", encoding="utf-8")
     with pytest.raises(ValueError, match="u1"):
