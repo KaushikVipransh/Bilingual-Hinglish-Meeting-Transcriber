@@ -2,7 +2,7 @@
 
 Material for writing the research paper. Engineering status lives in [PROJECT_STATUS.md](PROJECT_STATUS.md); both files are updated together at the end of every phase.
 
-**Last updated:** 15 Dec 2026, after Phase 1
+**Last updated:** 19 Dec 2026, during Phase 2
 
 **How to read this file:** each item is marked by how firm it is.
 - **[Fact]** checked against a source or our code.
@@ -56,7 +56,7 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 
 | Dataset | Role | Notes |
 |---|---|---|
-| MUCS 2021 Hindi-English (OpenSLR 104) | ASR fine-tuning + test (RQ1) | 89.86 h train, 5.18 h test, tech lectures, 16 kHz |
+| MUCS 2021 Hindi-English (OpenSLR 104) | ASR fine-tuning + test (RQ1) | 89.86 h train, 5.18 h test, tech lectures, 16 kHz; **CC BY-SA 4.0** (check what share-alike means for released weights) |
 | MUCS 2021 Hindi (OpenSLR 103) | Extra Hindi data | 95.05 h train, 5.55 h test |
 | Vistaar / IndicWhisper | Baseline model and Hindi test sets | IndicWhisper Hindi avg WER 13.6% on Vistaar Hindi (reported) |
 | IndicVoices | Conversational Hindi | 7,348 h, 22 languages; CC BY 4.0 |
@@ -66,6 +66,23 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 | Vāksañcayaḥ | Sanskrit ASR (RQ3) | ~78 h; CC0 |
 | Kathbath (Sanskrit) | Second Sanskrit test set | IndicWhisper-Sanskrit was trained on Vistaar data that includes Kathbath, so it is a reference only, not an unseen test |
 | HinglishMeet (ours) | Final end-to-end test | From YouTube; size and annotation effort open; release links + annotations, not audio |
+
+**MUCS Hindi-English test split, measured by us [Fact]:** 3,136 utterances, 30 recordings, 30 speaker IDs, 5.18 h. Utterance length 1.0–41.0 s, median 5.0 s. 37,611 words: 75.0% contain Devanagari, 24.1% are Roman. 80% of utterances (2,509) mix both scripts. 244 utterances repeat a sentence found elsewhere in the split.
+
+**Inconsistent spelling in the MUCS references [Fact]:** the same English word appears in both scripts in the test transcripts, so plain WER penalises correct words. This is the main argument for T-WER.
+
+| Word | Devanagari count | Roman count |
+|---|---|---|
+| tutorial | 45 | 227 |
+| click | 266 | 440 |
+| file | 71 | 128 |
+| window | 17 | 67 |
+| type | 36 | 93 |
+| command | 11 | 9 |
+
+**Training-data cleaning [Fact: implemented; counts for the full corpus pending]:** drop utterances that are empty, under 0.5 s, over 30 s, or whose text rate is below 2 or above 30 characters per second (a sign of wrong timing). Validation is 5% of the audio, split by whole recordings (seed 13). The test split is not filtered.
+
+**To report once the full run is done:** speaker and sentence overlap between train and test.
 
 ## 6. Method (as implemented so far)
 
@@ -136,3 +153,4 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | Date | Phase | Added |
 |---|---|---|
 | 15 Dec 2026 | 0–1 | Sections 1–10 created; method as implemented; observations O1–O5 |
+| 19 Dec 2026 | 2 (part) | MUCS licence, test-split statistics, script inconsistency table, cleaning rules |

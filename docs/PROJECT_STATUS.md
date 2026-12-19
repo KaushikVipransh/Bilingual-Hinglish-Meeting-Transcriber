@@ -2,7 +2,7 @@
 
 **Read this first** if you are joining the project or starting a new Claude session. It records what has been built, what was decided and why, and what comes next. The paper-facing companion is [PAPER_NOTES.md](PAPER_NOTES.md). Both are updated together at the end of every phase.
 
-**Last updated:** 15 Dec 2026, after Phase 1 · **Current phase:** Phase 2 (Data) and Phase 3 (Speech recognition) not started
+**Last updated:** 19 Dec 2026 · **Current phase:** Phase 2 (Data), in progress
 
 ## The project in one paragraph
 
@@ -16,7 +16,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 |---|---|---|
 | 0. Setup | 11–20 Dec | **Code done.** Team tasks still open (see below) |
 | 1. Basic working version | 21 Dec – 10 Jan | **Done 13 Dec** |
-| 2. Data | 15 Dec – 31 Jan | Not started |
+| 2. Data | 15 Dec – 31 Jan | **In progress.** MUCS notebook written and tested locally; full run on Kaggle pending. HinglishMeet not started |
 | 3. Speech recognition (RQ1) | 11 Jan – 21 Feb | Not started |
 | 4. Speakers and minutes (RQ2) | 1 Feb – 7 Mar | Not started |
 | 5. App and deployment | 15 Feb – 21 Mar | Not started (may be moved earlier, see Next steps) |
@@ -55,6 +55,8 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | `sabha/pipeline.py` | Runs audio → transcript → minutes |
 | `sabha/render.py` | Turns results into the table and Markdown the app shows |
 | `app.py` | Gradio web app |
+| `training/mucs.py` | Read, clean, split and summarise MUCS; write manifests |
+| `notebooks/01_prepare_mucs.ipynb` | Kaggle notebook that runs the above on the full corpus |
 | `tests/` | One test file per module; `fixtures/hello.wav` is a synthetic English clip |
 
 ## Decisions made, and why
@@ -72,6 +74,10 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | Sanskrit framed as a **low-resource test case**, not a meeting language | Sanskrit isn't used in meetings | Mentor disagrees |
 | Sanskrit data: **Vāksañcayaḥ** (main) + **Kathbath** (second test set); Itihāsa dropped | Itihāsa is epic verse, a poor match for modern minutes | — |
 | Sanskrit minutes scored **automatically** (back-translation + BERTScore, word-validity rate, LLM-as-judge) | Team chose no human rating | Reviewers demand human validation |
+
+| MUCS cleaning applies to **training data only**; the official test split is never filtered | Keeps our test scores comparable with published ones | — |
+| Validation = 5% of audio, whole recordings held out, seed 13 | The same recording in train and validation would inflate scores | — |
+| Manifests store `start`/`end` in the full recording instead of cut clips | Avoids a second copy of the audio on Kaggle's limited disk | Loading is too slow in training |
 
 ## Open decisions
 
@@ -97,8 +103,10 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 
 ## Next steps
 
-1. **Phase 2:** Kaggle notebook to download and check MUCS 2021 Hindi-English (OpenSLR 104); manifests. Notebook written by Claude, run by a teammate in their Kaggle account.
+1. **Phase 2:** run `notebooks/01_prepare_mucs.ipynb` on Kaggle (Internet on, no GPU), listen to the 50 sample clips, and send back the printed report. The notebook clones `main`, so `phase-2` must be merged and pushed first.
 2. Optionally move a first ZeroGPU deployment forward (needs a Space created and a one-time Hugging Face login on the laptop).
+
+3. **Phase 3 prerequisite:** T-WER script normalisation, because MUCS spells the same word in both scripts.
 
 ## How we work
 
@@ -115,3 +123,4 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | 9–12 Dec 2026 | Planning | Scope, dataset list, implementation plan; Sanskrit reframed; free hosting switched to ZeroGPU |
 | 12 Dec 2026 | 0–1 | Package skeleton, CI, audio, Whisper, Groq client, minutes, pipeline, Gradio app (42 tests) |
 | 12–13 Dec 2026 | 1 fixes | Long-form Whisper safeguards (removed repetition loop), language rewrite on dropdown change, Devanagari check, Groq low reasoning effort (52 tests); merged to `main` |
+| 19 Dec 2026 | 2 (part) | MUCS parser, cleaning, validation split, manifests and Kaggle notebook (64 tests) |
