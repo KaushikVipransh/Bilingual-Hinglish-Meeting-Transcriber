@@ -2,7 +2,7 @@
 
 **Read this first** if you are joining the project or starting a new Claude session. It records what has been built, what was decided and why, and what comes next. The paper-facing companion is [PAPER_NOTES.md](PAPER_NOTES.md). Both are updated together at the end of every phase.
 
-**Last updated:** 19 Dec 2026 · **Current phase:** Phase 2 (Data) in progress; Phase 3 metrics built early
+**Last updated:** 20 Dec 2026 · **Current phase:** Phase 2 (our own meetings still to collect) and Phase 3 (baselines)
 
 ## The project in one paragraph
 
@@ -20,7 +20,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 |---|---|---|
 | 0. Setup | 11–20 Dec | **Code done.** Team tasks still open (see below) |
 | 1. Basic working version | 21 Dec – 10 Jan | **Done 13 Dec** |
-| 2. Data | 15 Dec – 31 Jan | **In progress.** MUCS blind test prepared on Kaggle (notebook 02, matches the local check); notebook 01 (train/test) running on Kaggle. HinglishMeet not started |
+| 2. Data | 15 Dec – 31 Jan | **In progress.** MUCS blind test prepared on Kaggle (notebook 02, matches the local check); notebook 01 (train/test) done: 83.5 h training, 4.5 h validation, 5.2 h test; the 50-clip listening check is still open. HinglishMeet not started |
 | 3. Speech recognition (RQ1) | 11 Jan – 21 Feb | **Metrics done** (WER, CER, T-WER); baselines and fine-tuning not started |
 | 4. Speakers and minutes (RQ2) | 1 Feb – 7 Mar | Not started |
 | 5. App and deployment | 15 Feb – 21 Mar | Not started (may be moved earlier, see Next steps) |
@@ -64,7 +64,9 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | `notebooks/01_prepare_mucs.ipynb` | Kaggle notebook that runs the above on the full corpus |
 | `notebooks/02_prepare_mucs_blind.ipynb` | Same for the blind test; also saves the T-WER mapping and the official scorer |
 | `sabha/script.py` | Text normalisation for mixed Devanagari/Roman text |
-| `evaluation/metrics.py` | WER, CER, T-WER, and the loader for the MUCS English word mapping |
+| `evaluation/metrics.py` | WER, CER, T-WER, bootstrap confidence intervals, and the loader for the MUCS English word mapping |
+| `evaluation/asr_eval.py` | Transcribe a test manifest with any Whisper model (can be interrupted and continued) and score it |
+| `notebooks/03_baselines.ipynb` | Kaggle GPU notebook: scores the ready-made models on the blind test |
 | `tests/` | One test file per module; `fixtures/hello.wav` is a synthetic English clip |
 
 ## Decisions made, and why
@@ -80,6 +82,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | Hindi/Sanskrit minutes must be ≥50% Devanagari letters, else one retry | Model sometimes answers in English | Needed for mixed technical vocabulary |
 | Metric **T-WER**, as defined by the MUCS 2021 authors, using their mapping file | "MER" was ambiguous; MUCS writes the same word in both scripts. **It is published work: cite it, never claim it as ours** | — |
 | **MUCS blind test is the main RQ1 test set**; the regular test is secondary | The authors report 33.9% of regular test sentences also occur in training, against 2.1% for the blind test; blind timings were corrected by hand | — |
+| All speech models are tested with the **same safeguards as the app** (temperature fallback), language set to Hindi | Plain greedy decoding let Whisper-small repeat words endlessly, which would make the baseline look unfairly bad | — |
 | Two scorers: ours for our tables, the authors' `compute_wer.py` for comparing with published numbers | Theirs keeps punctuation and skips empty references; ours does neither | — |
 | Paper built around **how ASR errors affect minutes**; main metric action-item F1 | Better WER alone is a weak paper. General summary scores may hide the damage | Pilot shows action items cannot be matched reliably |
 | **HinglishMeet = 12 meetings × 10 minutes** from YouTube, plus 2 development meetings | 2 hours of test audio to correct instead of 64; more meetings gives better statistics than a few long ones | Pilot takes too long |
@@ -117,7 +120,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 
 ## Next steps
 
-1. **Phase 2:** collect the report of notebook 01 from Kaggle; the team listens to its 50 sample clips.
+1. **Phase 2:** someone who knows Hindi listens to the 50 sample clips at https://www.kaggle.com/code/vipranshkaushik/sabha-01-mucs-train-and-test (private, lead's account).
 2. **HinglishMeet:** pick the 2 development meetings and time how long correcting them takes.
 3. **Phase 3:** score the ready-made models (`whisper-small`, `whisper-large-v3`, IndicWhisper) on the blind test.
 4. Optionally move a first ZeroGPU deployment forward (needs a Space created and a one-time Hugging Face login on the laptop).

@@ -2,7 +2,7 @@
 
 Material for writing the research paper. Engineering status lives in [PROJECT_STATUS.md](PROJECT_STATUS.md); both files are updated together at the end of every phase.
 
-**Last updated:** 19 Dec 2026, during Phase 2 (Phase 3 metrics built early)
+**Last updated:** 20 Dec 2026, during Phases 2 and 3
 
 **How to read this file:** each item is marked by how firm it is.
 - **[Fact]** checked against a source or our code.
@@ -102,11 +102,19 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 | type | 36 | 93 |
 | command | 11 | 9 |
 
-**Training-data cleaning [Fact: implemented; counts for the full corpus pending]:** drop utterances that are empty, under 0.5 s, over 30 s, or whose text rate is below 2 or above 30 characters per second (a sign of wrong timing). Validation is 5% of the audio, split by whole recordings (seed 13). The test split is not filtered.
+**Training-data cleaning [Fact]:** drop utterances that are empty, under 0.5 s, over 30 s, or whose text rate is below 2 or above 30 characters per second (a sign of wrong timing). Validation is 5% of the audio, split by whole recordings (seed 13). The test split is not filtered.
 
 **MUCS Hindi-English blind test, our main RQ1 test set, measured by us [Fact]:** 4,034 utterances, 35 recordings, 6.24 h, median 5.0 s, longest 37.0 s. 47,764 words: 65.8% contain Devanagari, 32.0% are Roman. 8 references are empty. No recordings shared with the regular test. The authors' mapping has 1,315 Devanagari spellings, each with one English word. Only 20 blind reference words are English in Devanagari by that mapping, against 1,973 in the regular test. The mapping was built for the blind test, so it covers 82.5% of Roman words there (12,601 of 15,279) and 64.0% in the regular test (5,826 of 9,098): **T-WER on the regular test is less complete.**
 
-**To report once the full run is done:** speaker and sentence overlap between train and test.
+**Full corpus as prepared [Fact]** (Kaggle run, 19 Dec 2026): the original training split has 52,825 utterances, 521 recordings, 89.55 h (OpenSLR states 89.86 h). Cleaning removed 384 utterances (0.7%): 272 with too little text for the audio, 56 with too much, 56 over 30 s.
+
+| Part | Utterances | Recordings | Hours | Words | Devanagari / Roman |
+|---|---|---|---|---|---|
+| Training | 49,680 | 495 | 83.52 | 597,935 | 73.8% / 24.8% |
+| Validation | 2,761 | 26 | 4.47 | 32,324 | 74.0% / 24.7% |
+| Test | 3,136 | 30 | 5.18 | 37,611 | 75.0% / 24.1% |
+
+**Overlap between original training and test [Fact]:** no shared recordings or speaker IDs. 1,303 of 3,136 test utterances (41.5%) have exactly the same text as a training utterance. The MUCS paper reports 33.9%; it does not match our count, and the cause is not established (the way of counting may differ). Both support using the blind test as the main test.
 
 ## 6. Method (as implemented so far)
 
@@ -129,6 +137,8 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 - Normalisation of both texts: Unicode NFKD, nukta removed, NFC, lowercase, Devanagari digits to 0–9, apostrophes and zero-width characters removed, words split where the script changes, other punctuation removed.
 - T-WER uses the authors' mapping. **Difference to state:** they convert only the hypothesis; we convert the reference too, because the regular test references use both scripts.
 - Words output where the reference is empty count as errors; the authors' script skips those utterances and keeps punctuation. For comparison with published numbers, run their `compute_wer.py`.
+- 95% confidence intervals: bootstrap over whole recordings (2,000 resamples, seed 13), because sentences from one recording are not independent.
+- Decoding for all speech models: Hindi language token, temperature fallback (0.0 to 1.0) with compression-ratio 1.35, log-probability -1.0 and no-speech 0.6 thresholds, fixed seed. Clips over 30 s are split and their text joined.
 - Sanity check on the blind references (synthetic, not a model result): rewriting every mappable English word in Devanagari gives WER 26.70% and T-WER 0.00%; the authors' conversion rule gives 0.04%, the 20 words above.
 
 **Planned [Plan]:** LoRA fine-tuning of Whisper on MUCS; pyannote diarization with DER; splitting long transcripts; mBART baseline; bootstrap 95% confidence intervals over meetings; Sanskrit automatic checks.
@@ -158,6 +168,7 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | O3 | Groq gpt-oss-120b, Sanskrit minutes, ~1,550 prompt tokens: default reasoning used 1,153 of 1,655 output tokens on reasoning; low effort used 149 of 385. A default-effort run once failed by hitting the output limit. | Practical note on reasoning models for non-Latin output |
 | O4 | Sanskrit minutes requested 6 times with the same transcript: Devanagari output 6/6. Technical terms (UI, authentication) stayed in English; occasional Hindi word ("पहले"). | RQ3 qualitative example |
 | O5 | Greeting-only clip: lists correctly empty, but summary invented a sentence about the agenda. | Faithfulness motivation (RQ2) |
+| O6 | Whisper-small on 16 blind test clips: plain greedy decoding fell into repetition loops, WER 196%; with safeguards 86%. One clip still produced text in Lao script. Far too few clips for a result. | Justifies decoding settings |
 
 ## 9. Limitations to state
 
@@ -198,3 +209,4 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | 19 Dec 2026 | 2 (part) | MUCS licence, test-split statistics, script inconsistency table, cleaning rules |
 | 19 Dec 2026 | 3 (part) | T-WER credited to Diwan et al. and removed from our contributions; blind test statistics and published baselines; scoring method |
 | 19 Dec 2026 | Planning | Main question, hypothesis and main metric; first literature search (DASHA, CHiME review, Sanskrit Whisper); HinglishMeet size |
+| 20 Dec 2026 | 2–3 | Full MUCS counts and overlap; decoding settings and confidence intervals; observation O6 |
