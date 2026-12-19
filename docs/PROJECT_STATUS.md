@@ -8,6 +8,10 @@
 
 **Sabha** is a final-year project: a web app that takes a recording of an Indian meeting where people mix Hindi and English (Hinglish), produces a transcript, and writes structured minutes (summary, decisions, action items with owner and deadline, open questions) in English, Roman Hinglish, Devanagari Hindi or Sanskrit. It comes with a research paper on three questions: does fine-tuning Whisper on code-switched speech help (RQ1), how do LLM minutes compare with a seq2seq baseline and how much do transcription errors hurt them (RQ2), and how does the system transfer to Sanskrit as a low-resource language (RQ3).
 
+**Main question of the paper (agreed 19 Dec 2026):** When speech recognition gets Hinglish wrong, how much worse do the minutes get, and does fine-tuning fix it? Main metric: action-item F1.
+
+![System architecture](architecture.png)
+
 Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Datasets.pdf) · [Implementation_Plan.md](Implementation_Plan.md) (roadmap, dates, owners) · [plans/](plans/) (detailed task list per phase)
 
 ## Phase status
@@ -16,7 +20,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 |---|---|---|
 | 0. Setup | 11–20 Dec | **Code done.** Team tasks still open (see below) |
 | 1. Basic working version | 21 Dec – 10 Jan | **Done 13 Dec** |
-| 2. Data | 15 Dec – 31 Jan | **In progress.** MUCS notebooks (01 train/test, 02 blind test) written and tested locally; full runs on Kaggle pending. HinglishMeet not started |
+| 2. Data | 15 Dec – 31 Jan | **In progress.** MUCS blind test prepared on Kaggle (notebook 02, matches the local check); notebook 01 (train/test) running on Kaggle. HinglishMeet not started |
 | 3. Speech recognition (RQ1) | 11 Jan – 21 Feb | **Metrics done** (WER, CER, T-WER); baselines and fine-tuning not started |
 | 4. Speakers and minutes (RQ2) | 1 Feb – 7 Mar | Not started |
 | 5. App and deployment | 15 Feb – 21 Mar | Not started (may be moved earlier, see Next steps) |
@@ -77,6 +81,9 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | Metric **T-WER**, as defined by the MUCS 2021 authors, using their mapping file | "MER" was ambiguous; MUCS writes the same word in both scripts. **It is published work: cite it, never claim it as ours** | — |
 | **MUCS blind test is the main RQ1 test set**; the regular test is secondary | The authors report 33.9% of regular test sentences also occur in training, against 2.1% for the blind test; blind timings were corrected by hand | — |
 | Two scorers: ours for our tables, the authors' `compute_wer.py` for comparing with published numbers | Theirs keeps punctuation and skips empty references; ours does neither | — |
+| Paper built around **how ASR errors affect minutes**; main metric action-item F1 | Better WER alone is a weak paper. General summary scores may hide the damage | Pilot shows action items cannot be matched reliably |
+| **HinglishMeet = 12 meetings × 10 minutes** from YouTube, plus 2 development meetings | 2 hours of test audio to correct instead of 64; more meetings gives better statistics than a few long ones | Pilot takes too long |
+| Kaggle notebooks are started from the laptop with the Kaggle command-line tool, as private runs | Runs do not depend on an open browser tab | — |
 | Sanskrit framed as a **low-resource test case**, not a meeting language | Sanskrit isn't used in meetings | Mentor disagrees |
 | Sanskrit data: **Vāksañcayaḥ** (main) + **Kathbath** (second test set); Itihāsa dropped | Itihāsa is epic verse, a poor match for modern minutes | — |
 | Sanskrit minutes scored **automatically** (back-translation + BERTScore, word-validity rate, LLM-as-judge) | Team chose no human rating | Reviewers demand human validation |
@@ -86,7 +93,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 
 ## Open decisions
 
-- **HinglishMeet test set:** recordings will come from **YouTube** (team's choice). Still open: how many, how much to transcribe (64 h of manual transcription was too much), Creative Commons only or not. Recommended: release links and our annotations only, never the audio.
+- **HinglishMeet test set:** recordings will come from **YouTube** (team's choice). Size settled (12 × 10 minutes, plus 2 for development). Still open: which videos, Creative Commons only or not. Recommended: release links and our annotations only, never the audio.
 - When to move deployment (Phase 5) earlier, to fix CPU slowness.
 - Whether to re-align the MUCS training audio before fine-tuning. The authors did, and it improved their results; our cleaning only drops the clearly wrong segments. Decide after listening to the 50 clips.
 - What CC BY-SA 4.0 (MUCS) means for releasing fine-tuned weights.
@@ -96,7 +103,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 - [ ] Accept dataset terms on Hugging Face: IndicVoices, Kathbath, IndicConformer, pyannote
 - [ ] Kaggle accounts with phone verification (GPU access)
 - [ ] AIKosh sign-up (Vāksañcayaḥ); GupShup access form
-- [ ] Read both reference papers fully; check our "first" claims
+- [ ] Read both reference papers fully, and DASHA (arXiv 2603.06373), the closest related work
 - [x] Groq key created and set on the lead's laptop
 - [x] Lead's Hugging Face account is over 30 days old (can host ZeroGPU)
 
@@ -110,8 +117,8 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 
 ## Next steps
 
-1. **Phase 2:** run `notebooks/01_prepare_mucs.ipynb` on Kaggle (Internet on, no GPU), listen to the 50 sample clips, and send back the printed report.
-2. Run `notebooks/02_prepare_mucs_blind.ipynb` the same way (about 1 GB). It clones `main`, so `phase-3-metrics` must be merged and pushed first.
+1. **Phase 2:** collect the report of notebook 01 from Kaggle; the team listens to its 50 sample clips.
+2. **HinglishMeet:** pick the 2 development meetings and time how long correcting them takes.
 3. **Phase 3:** score the ready-made models (`whisper-small`, `whisper-large-v3`, IndicWhisper) on the blind test.
 4. Optionally move a first ZeroGPU deployment forward (needs a Space created and a one-time Hugging Face login on the laptop).
 
@@ -132,3 +139,4 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | 12–13 Dec 2026 | 1 fixes | Long-form Whisper safeguards (removed repetition loop), language rewrite on dropdown change, Devanagari check, Groq low reasoning effort (52 tests); merged to `main` |
 | 19 Dec 2026 | 2 (part) | MUCS parser, cleaning, validation split, manifests and Kaggle notebook (64 tests) |
 | 19 Dec 2026 | 3 (part) | WER, CER, T-WER; blind test chosen as main test set, with its own notebook; T-WER credited to its authors (95 tests) |
+| 19 Dec 2026 | Planning | Main question and metric agreed; HinglishMeet size set; architecture diagram; first literature search; notebook 02 run on Kaggle |

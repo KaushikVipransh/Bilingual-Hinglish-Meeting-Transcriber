@@ -40,7 +40,18 @@ Material for writing the research paper. Engineering status lives in [PROJECT_ST
 - No fine-tuning; no diarization (listed as future work; cross-talk hurt results).
 - Observes "generative correction": the LLM repaired some ASR errors in its summaries. **Cite this in our error-propagation study (RQ2).**
 
-**Gap we address [Plan]:** neither paper fine-tunes ASR on code-switched speech, measures how ASR errors propagate into minutes on a fixed test set, scores across scripts, or studies a low-resource language like Sanskrit. **Still to verify:** a proper literature search before claiming anything is "first".
+**First literature search, 19 Dec 2026 [Fact]** (web search plus the relevant passages of each paper, not full readings; repeat before submission):
+- **DASHA, Baroudi et al., arXiv 2603.06373: the closest work, read it fully.** Hindi-English doctor-patient conversations (DISPLACE-M), diarization + speaker-attributed ASR + LLM extraction of medical conditions. Swapping modules with the extractor fixed: better ASR alone raises ROUGE-1 from 25.16 to 27.90, better diarization alone lowers it to 23.72, both give 28.97. **So we cannot claim to be first to measure how ASR quality affects LLM output on Hinglish speech.**
+- **CHiME-7/8 review, Cornell et al., arXiv 2507.18161:** meeting summarization is highly robust to transcription errors; only G-Eval correlated moderately with them. **Expect small differences in general summary scores.**
+- **MEDSAGE, Binici et al., arXiv 2408.14418:** summary quality falls gradually as more ASR-like errors are injected (medical dialogues).
+- **Kirstein et al., arXiv 2404.11124:** common automatic metrics correlate weakly to moderately with human judgement of meeting summaries. Supports using action-item F1 and human checks.
+- **OSynth, Otter.ai, arXiv 2610.29319:** synthetic English meetings; scores action-item assignees, names and numbers. Useful model for our metric definitions.
+- **Havare et al., arXiv 2601.15339:** speech-to-text errors degrade code question answering in Indic languages.
+- **CS-Sum, arXiv 2505.13559:** summarising code-switched dialogue (Mandarin, Tamil, Malay with English), text only.
+- **Sadhukhan & Punyeshwarananda, arXiv 2501.10024:** fine-tuned Whisper on Vāksañcayaḥ, WER 19.85% (small), 15.42% (medium). **Fine-tuning Whisper for Sanskrit is not new;** it is our comparison point for RQ3.
+- No public dataset of Hinglish meetings with minutes turned up.
+
+**Gap we address [Plan]:** multi-person Hinglish **meetings**, scored on whether **action items, owners and deadlines** survive speech recognition errors, comparing hand-corrected, ready-made and fine-tuned transcripts of the same meetings. Our search found no work doing this; write "to our knowledge", not "first".
 
 **Diwan et al., MUCS 2021, Interspeech 2021** (source of our main ASR data). **[Fact]** from the paper:
 - **Defines T-WER**: an English reference word also counts as correct when written in its native-script transliteration. **This is prior work; we use it and must not claim it.** Emond et al. (SLT 2018) proposed the related toWER.
@@ -53,11 +64,15 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 
 ## 4. Research questions and planned contributions
 
+**Main question (agreed 19 Dec 2026):** When speech recognition gets Hinglish wrong, how much worse do the minutes get, and does fine-tuning fix it?
+
+**Hypothesis [Plan]:** general summary scores change little when the transcript gets worse, but action items, owners, names and numbers suffer. Any outcome is reportable.
+
 - **RQ1:** How much does fine-tuning Whisper on code-switched data reduce errors on Hinglish meetings, compared with zero-shot Whisper large-v3 and IndicWhisper?
 - **RQ2:** Do LLMs write better Hinglish minutes than a fine-tuned seq2seq baseline (mBART on GupShup), and how much do ASR errors degrade those minutes?
 - **RQ3 (exploratory):** Sanskrit is not a meeting language, so we use it as a low-resource test case: how well do Hindi-trained ASR models handle spoken Sanskrit, and can LLMs write usable Sanskrit minutes of Hinglish meetings?
 
-**Planned contributions:** Whisper fine-tuned on Hinglish, scored with the existing T-WER metric; HinglishMeet test set (from YouTube; size open); error-propagation study; Sanskrit transfer study; a deployed system running entirely on free services.
+**Planned contributions:** Whisper fine-tuned on Hinglish, scored with the existing T-WER metric; HinglishMeet test set (12 × 10 minutes, from YouTube); error-propagation study; Sanskrit transfer study; a deployed system running entirely on free services.
 
 ## 5. Data
 
@@ -72,7 +87,7 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 | QMSum, MeetingBank | Minutes structure; long meetings | 232 meetings / ~1,366 meetings |
 | Vāksañcayaḥ | Sanskrit ASR (RQ3) | ~78 h; CC0 |
 | Kathbath (Sanskrit) | Second Sanskrit test set | IndicWhisper-Sanskrit was trained on Vistaar data that includes Kathbath, so it is a reference only, not an unseen test |
-| HinglishMeet (ours) | Final end-to-end test | From YouTube; size and annotation effort open; release links + annotations, not audio |
+| HinglishMeet (ours) | Final end-to-end test | 12 test meetings × 10 min + 2 development meetings, from YouTube; release links + annotations, not audio |
 
 **MUCS Hindi-English test split, measured by us [Fact]:** 3,136 utterances, 30 recordings, 30 speaker IDs (one per tutorial, not verified speakers), 5.18 h. Utterance length 1.0–41.0 s, median 5.0 s. 37,611 words: 75.0% contain Devanagari, 24.1% are Roman. 80% of utterances (2,509) mix both scripts. 244 utterances repeat a sentence found elsewhere in the split.
 
@@ -124,7 +139,8 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 |---|---|
 | ASR | WER, CER, T-WER on the MUCS blind test (main), MUCS test and HinglishMeet |
 | Diarization | DER on AMI and HinglishMeet |
-| Minutes | ROUGE-L, BERTScore, action-item F1; three transcript sources (reference, zero-shot, fine-tuned) |
+| Minutes | **Action-item F1 (main)**: task, owner, deadline; names and numbers kept; share of supported statements; ROUGE-L, BERTScore. Three transcript sources (hand-corrected, zero-shot, fine-tuned) |
+| Real use | Time to correct our minutes against writing them by hand |
 | Human (Hinglish) | 1–5 faithfulness and usefulness; raters outside the team, blind to system |
 | Sanskrit minutes | Back-translation + BERTScore, word-validity rate, LLM-as-judge; each check validated on deliberately broken Sanskrit |
 | System | Processing time, GPU memory, free-quota use |
@@ -145,7 +161,7 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 
 ## 9. Limitations to state
 
-- HinglishMeet is small and sourced from YouTube, not private meetings; not released as audio.
+- HinglishMeet is small (2 hours), so only large differences will be detectable; it is sourced from YouTube, not private meetings; not released as audio.
 - MUCS is lecture speech, not meetings.
 - The regular MUCS test shares 33.9% of its sentences with training, so fine-tuned scores on it are optimistic; the blind test is the main figure.
 - T-WER only forgives words in the mapping file.
@@ -165,6 +181,14 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 8. Gopi Krishna & Thilagam, IEEE AIC 2026, DOI 10.1109/AIC70896.2026.198.
 9. Shetty et al., SCRS 2026, DOI 10.56155/978-81-975670-2-5-5.
 10. Emond et al., Transliteration Based Approaches to Improve Code-Switched Speech Recognition Performance, SLT 2018 (toWER).
+11. Baroudi et al., DASHA, arXiv 2603.06373.
+12. Cornell et al., CHiME-7/8 review, arXiv 2507.18161.
+13. Binici et al., MEDSAGE, arXiv 2408.14418.
+14. Kirstein et al., What's under the hood, arXiv 2404.11124.
+15. Porada et al., OSynth, arXiv 2610.29319.
+16. Havare et al., Lost in Transcription, arXiv 2601.15339.
+17. CS-Sum, arXiv 2505.13559.
+18. Sadhukhan & Punyeshwarananda, Sanskrit ASR with transfer learning, arXiv 2501.10024.
 
 ## Update log
 
@@ -173,3 +197,4 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | 15 Dec 2026 | 0–1 | Sections 1–10 created; method as implemented; observations O1–O5 |
 | 19 Dec 2026 | 2 (part) | MUCS licence, test-split statistics, script inconsistency table, cleaning rules |
 | 19 Dec 2026 | 3 (part) | T-WER credited to Diwan et al. and removed from our contributions; blind test statistics and published baselines; scoring method |
+| 19 Dec 2026 | Planning | Main question, hypothesis and main metric; first literature search (DASHA, CHiME review, Sanskrit Whisper); HinglishMeet size |

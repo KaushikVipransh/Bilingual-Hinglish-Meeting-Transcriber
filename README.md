@@ -47,6 +47,12 @@ On a laptop CPU, Whisper-small takes roughly real time or longer; the deployed a
 | [docs/Implementation_Plan.md](docs/Implementation_Plan.md) | Phase-by-phase build plan with dates, owners and completion checks |
 | [Datasets.pdf](Datasets.pdf) | Candidate datasets with size, how we use each one, access and licence, and links |
 
+## System architecture
+
+![Sabha system architecture: audio is checked, transcribed and labelled by speaker, edited, then turned into checked minutes; training on Kaggle supplies a better speech model](docs/architecture.png)
+
+Blue parts are built, dashed parts are planned. Audio is never sent to the LLM service, only transcript text.
+
 ## Planned pipeline
 
 ```
@@ -60,6 +66,8 @@ Audio → noise reduction + voice activity detection
 
 ## Research questions
 
+**Main question:** When speech recognition gets Hinglish wrong, how much worse do the minutes get, and does fine-tuning fix it?
+
 1. **RQ1:** How much does fine-tuning Whisper on code-switched speech reduce errors on Hinglish meetings, compared with zero-shot Whisper large-v3 and IndicWhisper?
 2. **RQ2:** Do LLMs write better Hinglish minutes than a fine-tuned seq2seq baseline (mBART on GupShup), and how much do transcription errors degrade those minutes?
 3. **RQ3 (Sanskrit, exploratory):** Sanskrit is not a meeting language, so we use it as a low-resource test case. How well do Hindi-trained speech models handle spoken Sanskrit, and can LLMs write usable Sanskrit minutes of Hinglish meetings?
@@ -69,7 +77,7 @@ Audio → noise reduction + voice activity detection
 - **Hinglish / Hindi speech:** MUCS 2021 Hindi-English (OpenSLR 104), MUCS 2021 Hindi (OpenSLR 103), Vistaar, IndicVoices
 - **Meetings and summarization:** GupShup, AMI Meeting Corpus, QMSum, MeetingBank
 - **Sanskrit:** Vāksañcayaḥ (main training and test set), Kathbath (second test set with different speakers)
-- **Our own:** *HinglishMeet*, a small test set of consented mock meetings that we will record, with reference transcripts and minutes (size to be decided)
+- **Our own:** *HinglishMeet*, a small test set: a 10-minute section from each of 12 Hinglish meetings found on YouTube, with corrected transcripts and reference minutes. We release links and annotations, not audio
 
 [Datasets.pdf](Datasets.pdf) has the full list with links.
 
@@ -79,10 +87,11 @@ Audio → noise reduction + voice activity detection
 |---|---|
 | Speech recognition | WER, CER, T-WER (WER that accepts an English word in either script; Diwan et al., 2021) |
 | Diarization | DER |
-| Minutes | ROUGE-L, BERTScore, action-item F1 |
+| Minutes | **Action-item F1** (main), share of statements the transcript supports, ROUGE-L, BERTScore |
 | Human | 1–5 rating for faithfulness and usefulness |
 | Sanskrit minutes | Automatic: back-translation + BERTScore (meaning), word-validity rate from a Sanskrit analyser (grammar), LLM-as-judge (fluency) |
-| System | Processing time, GPU memory, free-quota use |
+| Real use | Time to correct our minutes against writing them by hand |
+| System | Processing time, failed runs, GPU memory, free-quota use |
 
 ## Planned stack (free services only)
 
@@ -99,7 +108,7 @@ A React frontend and user login are stretch goals.
 
 | Months | Work |
 |---|---|
-| Dec–Jan | Literature review, dataset access, record HinglishMeet |
+| Dec–Jan | Literature review, dataset access, collect HinglishMeet |
 | Jan–Feb | Speech recognition baselines, Whisper LoRA fine-tuning on MUCS |
 | Feb–Mar | Diarization and LLM minutes, app v1 |
 | Mar | Sanskrit experiments, app v2 |

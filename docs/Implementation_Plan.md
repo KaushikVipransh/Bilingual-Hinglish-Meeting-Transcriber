@@ -2,6 +2,10 @@
 
 **Goal:** A deployed, free-to-run web app that turns Hinglish meeting recordings into transcripts and minutes, plus a research paper answering RQ1–RQ3.
 
+**Main research question (agreed 19 Dec 2026):** When speech recognition gets Hinglish wrong, how much worse do the minutes get, and does fine-tuning fix it? Main metric: **action-item F1**.
+
+**Architecture:** [architecture.png](architecture.png)
+
 **Source documents:** [Project_Scope.pdf](../Project_Scope.pdf), [Datasets.pdf](../Datasets.pdf). Where this plan differs, see "Changes from the scope".
 
 **How to use this plan:** This is the roadmap. At the start of each phase we write a short detailed task list for that phase only. A phase is finished when every line of its "Done when" list is true.
@@ -115,17 +119,16 @@ Connect every step using ready-made models before improving any of them.
 - [ ] Keep the official test split untouched; hold out 5% of training as validation, split by recording
 - [ ] Save manifests (`audio_path, text, duration, split`)
 
-**HinglishMeet (D leads, everyone contributes)**
-- [ ] Consent form: covers recording, research use, public release (separate choice) and withdrawal
+**HinglishMeet (D leads, everyone contributes)** — decided 19 Dec 2026
+- [ ] Choose **12 test meetings** from YouTube, one 10-minute section from each, with several speakers and real decisions or tasks; plus **2 extra meetings for development** (prompt tuning)
+- [ ] Record each video's link, section times and licence. We release links and annotations, never audio
 - [ ] Transcription guide: Hindi words in Devanagari, English words in Roman; rules for fillers and overlap
-- [ ] **Pilot 2 meetings by 5 Jan**, fix the guide, then record the rest
-- [ ] Record 24 meetings of about 20 minutes, 2–5 speakers: give an agenda, not a script
-- [ ] Split: **6 development, 18 test**
-- [ ] Transcribe with speaker labels; write reference minutes; a second person checks each one
+- [ ] **Do the 2 development meetings first**, time the work, fix the guide
+- [ ] Correct a draft from a model we are not testing (such as IndicConformer), with speaker labels: 2 hours of test audio in total
+- [ ] Write reference minutes: each action item with task, owner, deadline and transcript lines; a second person checks each one
+- [ ] Choose 2–3 full-length meetings to test the app only (no transcripts needed)
 
-> **Open decision (to settle later):** 64 hours of transcription is too much for the team. The meeting count and split above are placeholders. The option discussed: transcribe only 6 meetings (about 2 hours) by correcting a draft from a model we are not testing (such as IndicConformer); record 12–15 meetings in total, with reference minutes only for the rest. That is about 8 hours of correcting plus 5 hours of writing minutes.
-
-**Done when:** MUCS manifests load without errors; all meetings have consent, transcripts and minutes.
+**Done when:** MUCS manifests load without errors; all 14 meetings have links, transcripts and reference minutes.
 
 ## Phase 3: Speech recognition, RQ1 (11 Jan – 21 Feb)
 
@@ -147,10 +150,11 @@ Connect every step using ready-made models before improving any of them.
 - [ ] Minutes in English, Roman Hinglish, Hindi and Sanskrit
 - [ ] Check every action item against its `segment_ids`; show "not stated" for a missing owner or deadline
 - [ ] **Baseline:** the published `midas/gupshup_h2e_mbart` model (English summaries, so compare in English only)
-- [ ] **Error study:** generate minutes from (a) hand transcripts, (b) ready-made and (c) fine-tuned transcripts; compare quality
+- [ ] **Error study:** generate minutes from (a) hand-corrected, (b) ready-made and (c) fine-tuned transcripts; compare **action-item F1** (task, owner, deadline), names and numbers kept, supported statements. General summary scores alone may hide the damage (CHiME review, see PAPER_NOTES)
+- [ ] Write the action-item matching rules before seeing any results; two people check a sample of matches
 - [ ] **Freeze prompts on 7 Mar**
 
-**Done when:** all 6 development meetings produce valid minutes in four languages; every action item points to a real transcript line.
+**Done when:** both development meetings produce valid minutes in four languages; every action item points to a real transcript line.
 
 ## Phase 5: App and deployment (15 Feb – 21 Mar)
 
@@ -160,6 +164,7 @@ Connect every step using ready-made models before improving any of them.
 - [ ] Split GPU work into short calls; friendly messages for quota or rate limits
 - [ ] Privacy notice: transcript text is sent to Groq
 - [ ] Five outside testers; fix what blocks them
+- [ ] Correction-time study: time people correcting our minutes against writing their own
 - [ ] Stretch: ask questions about the meeting; React interface; login
 
 **If ZeroGPU does not work:** use a teammate's older account, then the app on a laptop with a temporary public Gradio link. Keep a recorded demo video either way.
@@ -172,17 +177,17 @@ Limited to four weeks. If it overruns, we report what we have.
 
 - [ ] Test `whisper-small`, `whisper-large-v3`, IndicWhisper (Hindi), IndicConformer on Vāksañcayaḥ and Kathbath Sanskrit test sets
 - [ ] Add IndicWhisper (Sanskrit) as a **reference only**: it was trained on Vistaar data, which includes Kathbath, so it is not a fair "unseen" test
-- [ ] Small LoRA fine-tune on Vāksañcayaḥ; retest on both
-- [ ] Generate Sanskrit minutes for the 18 test meetings; run the three automatic checks
+- [ ] Small LoRA fine-tune on Vāksañcayaḥ; retest on both. Compare with Sadhukhan & Punyeshwarananda (2025), who report 19.85% WER for fine-tuned Whisper-small
+- [ ] Generate Sanskrit minutes for the 12 test meetings; run the three automatic checks
 - [ ] **Test the checks:** score deliberately broken Sanskrit too. A check that cannot tell good from broken is dropped
 
 **Done when:** the Sanskrit results table is complete and 50 errors are sorted into types (sandhi, compounds, other).
 
 ## Phase 7: Final evaluation (5–25 Apr)
 
-- [ ] Freeze all models and prompts, then run the 18 test meetings **once**
+- [ ] Freeze all models and prompts, then run the 12 test meetings **once**
 - [ ] RQ1: WER, CER, T-WER for all models
-- [ ] RQ2: ROUGE-L, BERTScore, action-item F1; three transcript sources; LLM against mBART
+- [ ] RQ2: action-item F1 (main), supported statements, ROUGE-L, BERTScore; three transcript sources; LLM against mBART
 - [ ] Human ratings for Hinglish minutes: 3 or more raters outside the team, not told which system made which
 - [ ] System: processing time and memory
 - [ ] 95% confidence intervals, by bootstrap over meetings
@@ -202,7 +207,7 @@ Writing starts early so that May is for polishing:
 | 10 May | Full draft to mentor |
 | 20 May | Submission, final demo |
 
-- [ ] Limitations section: mock meetings, small test set, automatic Sanskrit scoring
+- [ ] Limitations section: YouTube meetings, small test set, automatic Sanskrit scoring
 - [ ] Release what consent and licences allow; check each dataset's licence before publishing weights
 - [ ] Rehearse the demo twice; keep a backup video
 
@@ -226,10 +231,11 @@ Each gets an automatic test in the phase shown.
 
 | Risk | Response |
 |---|---|
-| Transcribing HinglishMeet takes too long | Pilot early; drop to 12 meetings on 20 Jan |
+| Transcribing HinglishMeet takes too long | Do the 2 development meetings first and time them; only 10 minutes per meeting |
 | Free services change again | Recheck limits at the start of each phase; keep the laptop fallback |
 | Fine-tuning does not help | Report it honestly and analyse why; the app uses the best ready-made model |
-| Our "first" claims are wrong | Search properly in Phase 0. Shetty et al. already discuss an LLM correcting ASR errors, so cite them in the error study |
+| Minutes barely change when the transcript gets worse | Likely for general summary scores; measure action items, names and numbers, and report the result either way |
+| Our "first" claims are wrong | First search done 19 Dec (PAPER_NOTES section 3); repeat before submission. Shetty et al. already discuss an LLM correcting ASR errors, so cite them in the error study |
 | GupShup refused | Already handled: the plan uses the published model, not the data |
 
 **If we run out of time, cut in this order:** React and login, question answering, large-model fine-tuning, Sanskrit fine-tuning, half of HinglishMeet. **Never cut:** the working app, the RQ1 comparison, or the untouched test set.
