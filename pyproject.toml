@@ -19,6 +19,7 @@ dependencies = [
 [project.optional-dependencies]
 asr = ["torch", "transformers", "accelerate"]
 app = ["gradio"]
+train = ["peft"]
 dev = ["pytest"]
 
 [tool.setuptools]
