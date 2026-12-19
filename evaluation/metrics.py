@@ -89,3 +89,28 @@ def t_wer(references: Sequence[str], hypotheses: Sequence[str], mapping: Mapping
         return [mapping.get(word, word) for word in text.split()]
 
     return _score(references, hypotheses, words)
+
+
+def bootstrap_ci(
+    references: Sequence[str],
+    hypotheses: Sequence[str],
+    groups: Sequence[str],
+    metric: Callable[[Sequence[str], Sequence[str]], ErrorRate],
+    samples: int = 2000,
+    seed: int = 13,
+) -> tuple[float, float]:
+    """95% interval from resampling whole groups (recordings or meetings).
+
+    Sentences of one recording share a speaker and topic, so resampling sentences would make
+    the interval look narrower than it is.
+    """
+    members: dict[str, list[int]] = {}
+    for i, group in enumerate(groups):
+        members.setdefault(group, []).append(i)
+    per_group = [metric([references[i] for i in ids], [hypotheses[i] for i in ids]) for ids in members.values()]
+    errors = np.array([g.errors for g in per_group])
+    lengths = np.array([g.reference_length for g in per_group])
+    picks = np.random.default_rng(seed).integers(0, len(per_group), size=(samples, len(per_group)))
+    rates = errors[picks].sum(axis=1) / lengths[picks].sum(axis=1)
+    low, high = np.percentile(rates, [2.5, 97.5])
+    return float(low), float(high)
