@@ -119,3 +119,13 @@ def test_saving_memory_still_trains_every_added_layer(tmp_path):
     end = {n: p.detach().cpu() for n, p in trainer.model.named_parameters() if "lora_B" in n}
     assert any("encoder" in n for n in end)
     assert [n for n in start if torch.equal(start[n], end[n])] == []
+
+
+def test_run_stops_itself_at_the_time_limit_and_can_be_finished_later(tmp_path):
+    pytest.importorskip("peft")
+    options = dict(per_device_train_batch_size=4, warmup_steps=0, dataloader_num_workers=0, max_steps=6)
+    stopped = train(tiny_model(), RandomSpeech(), RandomSpeech(), tmp_path, 1, max_hours=0, **options)
+    assert stopped.state.global_step == 1 < stopped.state.max_steps
+    assert (tmp_path / "checkpoint-1").exists()
+    finished = train(tiny_model(), RandomSpeech(), RandomSpeech(), tmp_path, 1, max_hours=1, **options)
+    assert finished.state.global_step == finished.state.max_steps == 6

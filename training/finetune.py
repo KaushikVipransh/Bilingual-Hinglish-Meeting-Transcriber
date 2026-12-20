@@ -1,6 +1,7 @@
 """Fine-tune Whisper on MUCS manifests with LoRA."""
 
 import random
+import time
 from functools import partial
 from pathlib import Path
 from typing import Sequence
@@ -85,9 +86,21 @@ def add_lora(model, rank: int = 32):
     )
 
 
-def train(model, train_data, validation_data, out_dir: str | Path, decoder_start_token_id: int, **options):
-    """Train, saving checkpoints, and continue from the last one in `out_dir` if there is one."""
-    from transformers import Seq2SeqTrainer, Seq2SeqTrainingArguments
+def train(
+    model,
+    train_data,
+    validation_data,
+    out_dir: str | Path,
+    decoder_start_token_id: int,
+    max_hours: float | None = None,
+    **options,
+):
+    """Train, saving checkpoints, and continue from the last one in `out_dir` if there is one.
+
+    After `max_hours` it saves a checkpoint and stops, so that Kaggle does not cut it off. The run
+    is complete when `trainer.state.global_step == trainer.state.max_steps`.
+    """
+    from transformers import Seq2SeqTrainer, Seq2SeqTrainingArguments, TrainerCallback
     from transformers.trainer_utils import get_last_checkpoint
 
     settings = {
@@ -107,6 +120,14 @@ def train(model, train_data, validation_data, out_dir: str | Path, decoder_start
         # only used with gradient_checkpointing=True; the other mode skips the encoder's added layers
         "gradient_checkpointing_kwargs": {"use_reentrant": False},
     } | options
+    started = time.monotonic()
+
+    class StopInTime(TrainerCallback):
+        def on_step_end(self, args, state, control, **kwargs):
+            if max_hours is not None and time.monotonic() - started >= max_hours * 3600:
+                control.should_save = control.should_training_stop = True
+            return control
+
     trainer = Seq2SeqTrainer(
         model=model,
         args=Seq2SeqTrainingArguments(
@@ -115,6 +136,7 @@ def train(model, train_data, validation_data, out_dir: str | Path, decoder_start
         train_dataset=train_data,
         eval_dataset=validation_data,
         data_collator=partial(collate, decoder_start_token_id=decoder_start_token_id),
+        callbacks=[StopInTime()],
     )
     trainer.train(resume_from_checkpoint=get_last_checkpoint(str(out_dir)) if Path(out_dir).exists() else None)
     return trainer
