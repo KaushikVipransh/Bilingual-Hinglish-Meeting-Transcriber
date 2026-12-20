@@ -110,7 +110,11 @@ def to_text(processor, tokens) -> list[str]:
 
 
 def whisper(
-    model_path: str, generation_config: str | None = None, language: str = "hi", timestamps: bool = True
+    model_path: str,
+    generation_config: str | None = None,
+    language: str = "hi",
+    timestamps: bool = True,
+    safeguards: bool = True,
 ) -> TranscribeBatch:
     """Whisper with the same safeguards as the app, the same for every model.
 
@@ -119,7 +123,8 @@ def whisper(
     clip is decoded again at a higher temperature; the random seed is fixed for each batch.
 
     `generation_config` names a model to borrow settings from, for checkpoints too old to have them.
-    Set `timestamps=False` for models that were fine-tuned on text without timestamps.
+    Set `timestamps=False` for models that were fine-tuned on text without timestamps,
+    and `safeguards=False` for plain greedy decoding.
     """
     import torch
     from transformers import GenerationConfig, WhisperForConditionalGeneration, WhisperProcessor
@@ -141,7 +146,7 @@ def whisper(
                 language=language,
                 task="transcribe",
                 return_timestamps=timestamps,
-                **SAFEGUARDS,
+                **(SAFEGUARDS if safeguards else {"do_sample": False}),
             )
         return to_text(processor, tokens)
 

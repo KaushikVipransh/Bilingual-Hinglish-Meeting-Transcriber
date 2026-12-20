@@ -3,9 +3,14 @@
 The MUCS training times are rounded to whole seconds, so clips often cut words at the edges.
 """
 
-from typing import Sequence
+from dataclasses import dataclass
+from typing import Callable, Sequence
 
 import numpy as np
+
+from sabha.script import normalize_text
+
+FRAMES_PER_SECOND = 50
 
 Span = tuple[int, int]
 
@@ -77,3 +82,78 @@ def sentence_times(spoken: Sequence[tuple[float, float]], total: float, pad: flo
         after = (end + spoken[i + 1][0]) / 2 if i + 1 < len(spoken) else total
         times.append((round(max(start - pad, before), 3), round(min(end + pad, after), 3)))
     return times
+
+
+STAR = -1  # matches any sound; align_recording gives it its own column
+
+
+def text_to_tokens(text: str, vocab: dict[str, int], romanize: Callable[[str], str]) -> list[int]:
+    """Sounds of the text in Latin letters. Numbers become STAR: they may be read in Hindi or English."""
+    tokens = []
+    for word in normalize_text(text).split():
+        letters = [vocab[c] for c in romanize(word).lower() if c in vocab]
+        tokens += letters or [STAR]
+    return tokens
+
+
+@dataclass(frozen=True)
+class Aligned:
+    id: str
+    start: float  # when the sentence is really spoken, in seconds
+    end: float
+    score: float  # mean log-probability of its sounds; low means the audio does not match the text
+
+
+def align_recording(logp: np.ndarray, rows: Sequence[dict], vocab, romanize, slack: float = 5.0) -> list[Aligned]:
+    """Place every sentence of one recording. Each may move up to `slack` seconds from its given time.
+
+    Sentences with no letters are left out.
+    """
+    logp = np.concatenate([logp, np.zeros((len(logp), 1), dtype=logp.dtype)], axis=1)
+    star = logp.shape[1] - 1
+    tokens, windows, owner = [], [], []
+    for i, row in enumerate(rows):
+        low = max(0, int((row["start"] - slack) * FRAMES_PER_SECOND))
+        high = min(len(logp), int((row["end"] + slack) * FRAMES_PER_SECOND))
+        for token in text_to_tokens(row["text"], vocab, romanize):
+            tokens.append(star if token == STAR else token)
+            windows.append((low, high))
+            owner.append(i)
+    spans, scores = align_tokens(logp, tokens, windows)
+    result = []
+    for i, row in enumerate(rows):
+        mine = [k for k, o in enumerate(owner) if o == i]
+        sounds = [scores[k] for k in mine if tokens[k] != star]
+        if sounds:
+            start, end = spans[mine[0]][0], spans[mine[-1]][1]
+            result.append(Aligned(row["id"], start / FRAMES_PER_SECOND, end / FRAMES_PER_SECOND, float(np.mean(sounds))))
+    return result
+
+
+def load_aligner(model_id: str = "MahmoudAshraf/mms-300m-1130-forced-aligner"):
+    """Returns (audio -> log-probabilities, vocab, romanize). The model is CC BY-NC 4.0; we only use it to find times."""
+    import torch
+    import uroman
+    from transformers import AutoTokenizer, Wav2Vec2ForCTC
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model = Wav2Vec2ForCTC.from_pretrained(model_id).to(device).eval()
+    roman = uroman.Uroman()
+    window, context, hop = 30 * 16000, 2 * 16000, 320
+
+    def log_probabilities(audio: np.ndarray) -> np.ndarray:
+        parts = []
+        for start in range(0, len(audio), window):
+            left = max(0, start - context)
+            piece = audio[left : start + window + context]
+            piece = np.pad(piece, (0, 400))  # the model drops a frame at the end
+            piece = (piece - piece.mean()) / (piece.std() + 1e-7)
+            with torch.inference_mode():
+                logits = model(torch.from_numpy(piece)[None].to(device)).logits[0].float()
+            wanted = int(np.ceil(min(window, len(audio) - start) / hop))
+            skip = (start - left) // hop
+            parts.append(logits.log_softmax(-1)[skip : skip + wanted].cpu().numpy())
+        return np.concatenate(parts)
+
+    letters = {k: v for k, v in AutoTokenizer.from_pretrained(model_id).get_vocab().items() if len(k) == 1}
+    return log_probabilities, letters, lambda word: roman.romanize_string(word, lcode="hin")
