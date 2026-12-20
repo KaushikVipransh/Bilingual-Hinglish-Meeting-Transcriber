@@ -8,7 +8,7 @@ Material for writing the research paper. Engineering status lives in [PROJECT_ST
 - **[Fact]** checked against a source or our code.
 - **[Plan]** intended method, not yet carried out.
 - **[Observation]** something we saw once or a few times. Not a result: no test set, no statistics. Use only as motivation or as an anecdote.
-- **[Result]** measured on a defined test set with the planned metrics. None yet.
+- **[Result]** measured on a defined test set with the planned metrics.
 
 ---
 
@@ -114,6 +114,10 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 | Validation | 2,761 | 26 | 4.47 | 32,324 | 74.0% / 24.7% |
 | Test | 3,136 | 30 | 5.18 | 37,611 | 75.0% / 24.1% |
 
+**Timing quality [Fact]:** 49,255 of 49,680 training clips (99%) start and end on whole seconds, with no gap between neighbours in the 50 clips checked. A Hindi speaker listened to 50 random training clips: **13 (26%) did not match their text.** Bad and good clips look alike in length and speaking rate, so filtering on those cannot remove them. The blind test also uses whole seconds (4,010 of 4,034); in four blind recordings checked with forced alignment, 1–13% of sentences ran more than 0.1 s past a given start or end.
+
+**Timing correction [Plan; code written]:** forced alignment of each whole recording with its full text, using the MMS-300m CTC aligner (`MahmoudAshraf/mms-300m-1130-forced-aligner`, CC BY-NC 4.0, used only to find times). Text is romanised with uroman; numbers match any sound. A sentence may move up to 5 s. Clips get up to 0.2 s of silence each side and never overlap. Check: shifting the given times by up to ±1.5 s gave the same answer for 97–100% of sentences in three recordings.
+
 **Overlap between original training and test [Fact]:** no shared recordings or speaker IDs. 1,303 of 3,136 test utterances (41.5%) have exactly the same text as a training utterance. The MUCS paper reports 33.9%; it does not match our count, and the cause is not established (the way of counting may differ). Both support using the blind test as the main test.
 
 ## 6. Method (as implemented so far)
@@ -157,7 +161,23 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 
 Test meetings are never used for training or prompt tuning; models and prompts are frozen before the single final test run.
 
-## 8. Observations so far (Phase 1, not results)
+## 7b. Results
+
+**Ready-made speech models on the full MUCS Hindi-English blind test [Result]** (20 Dec 2026; 4,034 clips, 35 recordings, 6.24 h; code a48b9eb, transformers 5.20.2, one Tesla T4; raw scores in `results/baselines_mucs_blind.json`). Brackets: 95% bootstrap interval over recordings.
+
+| Model | WER % | CER % | T-WER % | Minutes |
+|---|---|---|---|---|
+| Whisper-small | 86.5 [79.3, 95.2] | 71.6 [64.7, 80.1] | 83.6 [76.2, 92.5] | 143 |
+| IndicWhisper Hindi (medium) | 67.8 [61.9, 74.3] | 62.6 [58.2, 67.4] | 53.2 [46.4, 60.4] | 66 |
+| Whisper-large-v3 | **31.8** [29.3, 34.4] | **26.0** [23.6, 28.6] | **24.3** [22.1, 26.8] | 67 |
+
+- T-WER difference to large-v3, paired over recordings: Whisper-small +53.0 to +66.7 points, IndicWhisper +22.3 to +35.7.
+- Whisper-small: 138 clips with far too much text cause 20% of its T-WER errors; 119 clips have no output; 49 contain a third script.
+- IndicWhisper writes 15% more words than the reference, often fluent sentences that were not said. Checked on 200 clips that this is not our decoding: T-WER 47.9 (as in the full test), 45.1 (no timestamps), 46.2 (no timestamps, plain greedy).
+- Removing timestamps does not help the others on the same 200 clips: small 71.0 to 80.0, large-v3 21.1 to 21.9.
+- **Not directly comparable with the published MUCS numbers** (different normalisation). Run the authors' scorer on the saved transcripts before comparing.
+
+## 8. Observations so far (not results)
 
 All from one 2.3-minute English meeting clip (from YouTube, ending in music) unless stated. n = 1; use only as anecdotes or motivation.
 
@@ -210,3 +230,4 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | 19 Dec 2026 | 3 (part) | T-WER credited to Diwan et al. and removed from our contributions; blind test statistics and published baselines; scoring method |
 | 19 Dec 2026 | Planning | Main question, hypothesis and main metric; first literature search (DASHA, CHiME review, Sanskrit Whisper); HinglishMeet size |
 | 20 Dec 2026 | 2–3 | Full MUCS counts and overlap; decoding settings and confidence intervals; observation O6 |
+| 20 Dec 2026 | 3 | **First results:** ready-made models on the blind test; listening check; timing correction method |

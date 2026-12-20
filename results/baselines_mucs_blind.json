@@ -1,0 +1,109 @@
+{
+  "code": "a48b9eb",
+  "transformers": "5.20.2",
+  "limit": null,
+  "results": {
+    "whisper-small": {
+      "utterances": 4034,
+      "recordings": 35,
+      "wer": {
+        "rate": 0.865091641063672,
+        "errors": 40828,
+        "reference_length": 47195,
+        "ci95": [
+          0.7928715115369084,
+          0.9523086503568033
+        ]
+      },
+      "cer": {
+        "rate": 0.7157720521318789,
+        "errors": 169099,
+        "reference_length": 236247,
+        "ci95": [
+          0.6473501166472905,
+          0.8006387992868034
+        ]
+      },
+      "t_wer": {
+        "rate": 0.8361267083377476,
+        "errors": 39461,
+        "reference_length": 47195,
+        "ci95": [
+          0.7618124308759322,
+          0.9252523812352422
+        ]
+      },
+      "minutes": 143.4,
+      "full_test_minutes_estimate": 143.4,
+      "gpu_gb": 3.5
+    },
+    "whisper-large-v3": {
+      "utterances": 4034,
+      "recordings": 35,
+      "wer": {
+        "rate": 0.31778790126072676,
+        "errors": 14998,
+        "reference_length": 47195,
+        "ci95": [
+          0.29343134343125865,
+          0.3440118215934523
+        ]
+      },
+      "cer": {
+        "rate": 0.2595884815468556,
+        "errors": 61327,
+        "reference_length": 236247,
+        "ci95": [
+          0.2360828457986531,
+          0.2857668411881426
+        ]
+      },
+      "t_wer": {
+        "rate": 0.24345799343150756,
+        "errors": 11490,
+        "reference_length": 47195,
+        "ci95": [
+          0.22136850756346155,
+          0.2680551829672264
+        ]
+      },
+      "minutes": 67.3,
+      "full_test_minutes_estimate": 67.3,
+      "gpu_gb": 11.8
+    },
+    "indicwhisper-hi": {
+      "utterances": 4034,
+      "recordings": 35,
+      "wer": {
+        "rate": 0.6778684182646467,
+        "errors": 31992,
+        "reference_length": 47195,
+        "ci95": [
+          0.6185498064079512,
+          0.7429797824756551
+        ]
+      },
+      "cer": {
+        "rate": 0.6262640372152873,
+        "errors": 147953,
+        "reference_length": 236247,
+        "ci95": [
+          0.5817253976949697,
+          0.6736877477516728
+        ]
+      },
+      "t_wer": {
+        "rate": 0.5317936222057421,
+        "errors": 25098,
+        "reference_length": 47195,
+        "ci95": [
+          0.4641906723948633,
+          0.6039896274031431
+        ]
+      },
+      "minutes": 66.0,
+      "full_test_minutes_estimate": 66.0,
+      "gpu_gb": 6.2
+    }
+  }
+}

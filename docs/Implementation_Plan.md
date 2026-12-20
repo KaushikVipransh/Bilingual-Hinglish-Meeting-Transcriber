@@ -115,8 +115,9 @@ Connect every step using ready-made models before improving any of them.
 ## Phase 2: Data (15 Dec – 31 Jan, alongside Phases 1 and 3)
 
 **Public data (A)**
-- [ ] Download MUCS Hindi-English on Kaggle; listen to 50 clips to check that audio and text match
-- [ ] Keep the official test split untouched; hold out 5% of training as validation, split by recording
+- [x] Download MUCS Hindi-English on Kaggle; listen to 50 clips to check that audio and text match (13 bad)
+- [ ] Correct the sentence times, then listen to a new sample
+- [x] Keep the official test split untouched; hold out 5% of training as validation, split by recording
 - [ ] Save manifests (`audio_path, text, duration, split`)
 
 **HinglishMeet (D leads, everyone contributes)** — decided 19 Dec 2026
@@ -133,7 +134,7 @@ Connect every step using ready-made models before improving any of them.
 ## Phase 3: Speech recognition, RQ1 (11 Jan – 21 Feb)
 
 - [x] `script.py` and `evaluation/`: WER, CER and T-WER, with hand-checked tests
-- [ ] **Baselines** on MUCS blind test (main), MUCS test and HinglishMeet development: `whisper-small`, `whisper-large-v3`, IndicWhisper (Hindi)
+- [ ] **Baselines** on MUCS blind test (main, **done 20 Dec**), MUCS test and HinglishMeet development: `whisper-small`, `whisper-large-v3`, IndicWhisper (Hindi)
 - [ ] LoRA fine-tune `whisper-small` on MUCS: first on 1 hour of data to prove it works, then all of it
 - [ ] Save a checkpoint every 500 steps, because Kaggle sessions end without warning
 - [ ] Error analysis: where in the sentence switches fail, English words, names

@@ -20,8 +20,8 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 |---|---|---|
 | 0. Setup | 11–20 Dec | **Code done.** Team tasks still open (see below) |
 | 1. Basic working version | 21 Dec – 10 Jan | **Done 13 Dec** |
-| 2. Data | 15 Dec – 31 Jan | **In progress.** MUCS blind test prepared on Kaggle (notebook 02, matches the local check); notebook 01 (train/test) done: 83.5 h training, 4.5 h validation, 5.2 h test; the 50-clip listening check is still open. HinglishMeet not started |
-| 3. Speech recognition (RQ1) | 11 Jan – 21 Feb | **Metrics done** (WER, CER, T-WER); baselines and fine-tuning not started |
+| 2. Data | 15 Dec – 31 Jan | **In progress.** MUCS blind test prepared on Kaggle (notebook 02, matches the local check); notebook 01 (train/test) done: 83.5 h training, 4.5 h validation, 5.2 h test. **The listening check failed: 13 of 50 training clips are bad**, so the sentence times are being corrected before training. HinglishMeet not started |
+| 3. Speech recognition (RQ1) | 11 Jan – 21 Feb | **In progress.** Metrics and baselines done (Whisper-large-v3 best, T-WER 24.3%); training code ready; fine-tuning not started |
 | 4. Speakers and minutes (RQ2) | 1 Feb – 7 Mar | Not started |
 | 5. App and deployment | 15 Feb – 21 Mar | Not started (may be moved earlier, see Next steps) |
 | 6. Sanskrit (RQ3) | 8 Mar – 4 Apr | Not started |
@@ -35,7 +35,8 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 - Changing the language after a run rewrites the minutes in about 10 s without transcribing again.
 - Rejects silent, empty, corrupt, unsupported and over-30-minute files with clear messages.
 - WER, CER and T-WER scoring (`evaluation/metrics.py`), checked on the real MUCS blind test.
-- 95 automatic tests (one, the real Whisper model, only with `--runslow`); GitHub runs the fast ones on every push.
+- First results: three ready-made speech models scored on the full MUCS blind test (`results/baselines_mucs_blind.json`, table in PAPER_NOTES).
+- 119 automatic tests (a few, with the real Whisper model, only with `--runslow`); GitHub runs the fast ones on every push.
 - Tested on one real 2.3-minute English meeting clip: 96 s on an 8-core laptop CPU, minutes produced in Sanskrit.
 
 **Not yet:** speaker labels (everyone is `SPEAKER_00`), Hinglish fine-tuning, long meetings (transcripts over 20,000 characters are refused), export to PDF/DOCX, deployment.
@@ -66,6 +67,10 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | `sabha/script.py` | Text normalisation for mixed Devanagari/Roman text |
 | `evaluation/metrics.py` | WER, CER, T-WER, bootstrap confidence intervals, and the loader for the MUCS English word mapping |
 | `evaluation/asr_eval.py` | Transcribe a test manifest with any Whisper model (can be interrupted and continued) and score it |
+| `training/align.py` | Finds when each sentence was really spoken (forced alignment) |
+| `training/finetune.py` | Training data loader and LoRA training loop; continues after an interruption, keeps timestamps |
+| `notebooks/04_store_mucs_audio.ipynb` | Keeps the training audio on Kaggle so GPU runs don't download it |
+| `notebooks/05_align_mucs.ipynb` | Corrects the sentence times of all training recordings |
 | `notebooks/03_baselines.ipynb` | Kaggle GPU notebook: scores the ready-made models on the blind test |
 | `tests/` | One test file per module; `fixtures/hello.wav` is a synthetic English clip |
 
@@ -83,6 +88,8 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | Metric **T-WER**, as defined by the MUCS 2021 authors, using their mapping file | "MER" was ambiguous; MUCS writes the same word in both scripts. **It is published work: cite it, never claim it as ours** | — |
 | **MUCS blind test is the main RQ1 test set**; the regular test is secondary | The authors report 33.9% of regular test sentences also occur in training, against 2.1% for the blind test; blind timings were corrected by hand | — |
 | All speech models are tested with the **same safeguards as the app** (temperature fallback), language set to Hindi | Plain greedy decoding let Whisper-small repeat words endlessly, which would make the baseline look unfairly bad | — |
+| **Correct the MUCS training times before fine-tuning** | 13 of 50 clips failed the listening check; 99% of the given times are whole seconds, so clips cut words. The MUCS authors also re-aligned and improved | — |
+| **Fine-tune Whisper-small and whisper-large-v3-turbo** (proposed) | Small shows the effect of training clearly; turbo has the better chance of beating large-v3 and being used in the app | GPU quota is too small |
 | Two scorers: ours for our tables, the authors' `compute_wer.py` for comparing with published numbers | Theirs keeps punctuation and skips empty references; ours does neither | — |
 | Paper built around **how ASR errors affect minutes**; main metric action-item F1 | Better WER alone is a weak paper. General summary scores may hide the damage | Pilot shows action items cannot be matched reliably |
 | **HinglishMeet = 12 meetings × 10 minutes** from YouTube, plus 2 development meetings | 2 hours of test audio to correct instead of 64; more meetings gives better statistics than a few long ones | Pilot takes too long |
@@ -98,7 +105,6 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 
 - **HinglishMeet test set:** recordings will come from **YouTube** (team's choice). Size settled (12 × 10 minutes, plus 2 for development). Still open: which videos, Creative Commons only or not. Recommended: release links and our annotations only, never the audio.
 - When to move deployment (Phase 5) earlier, to fix CPU slowness.
-- Whether to re-align the MUCS training audio before fine-tuning. The authors did, and it improved their results; our cleaning only drops the clearly wrong segments. Decide after listening to the 50 clips.
 - What CC BY-SA 4.0 (MUCS) means for releasing fine-tuned weights.
 
 ## Team actions still open (from Phase 0)
@@ -120,9 +126,9 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 
 ## Next steps
 
-1. **Phase 2:** someone who knows Hindi listens to the 50 sample clips at https://www.kaggle.com/code/vipranshkaushik/sabha-01-mucs-train-and-test (private, lead's account).
+1. **Phase 2:** finish correcting the training times (notebook 05), compare with the 50-clip listening check, then listen to a new sample.
 2. **HinglishMeet:** pick the 2 development meetings and time how long correcting them takes.
-3. **Phase 3:** score the ready-made models (`whisper-small`, `whisper-large-v3`, IndicWhisper) on the blind test.
+3. **Phase 3:** fine-tune on the corrected clips: first one hour of data as a trial, then all of it. Use a large model in the deployed app; Whisper-small is too inaccurate for Hinglish.
 4. Optionally move a first ZeroGPU deployment forward (needs a Space created and a one-time Hugging Face login on the laptop).
 
 ## How we work
@@ -143,3 +149,4 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | 19 Dec 2026 | 2 (part) | MUCS parser, cleaning, validation split, manifests and Kaggle notebook (64 tests) |
 | 19 Dec 2026 | 3 (part) | WER, CER, T-WER; blind test chosen as main test set, with its own notebook; T-WER credited to its authors (95 tests) |
 | 19 Dec 2026 | Planning | Main question and metric agreed; HinglishMeet size set; architecture diagram; first literature search; notebook 02 run on Kaggle |
+| 20 Dec 2026 | 2–3 | Full MUCS prepared; baselines scored on the blind test; listening check failed (13/50); forced alignment and training code written (119 tests) |
