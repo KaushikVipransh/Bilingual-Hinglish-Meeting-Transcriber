@@ -92,7 +92,7 @@ def train(model, train_data, validation_data, out_dir: str | Path, decoder_start
 
     settings = {
         "per_device_train_batch_size": 16,
-        "per_device_eval_batch_size": 16,
+        "per_device_eval_batch_size": 8,
         "learning_rate": 1e-3,
         "warmup_steps": 500,
         "num_train_epochs": 3,
@@ -104,6 +104,8 @@ def train(model, train_data, validation_data, out_dir: str | Path, decoder_start
         "logging_steps": 50,
         "dataloader_num_workers": 4,
         "seed": 13,
+        # only used with gradient_checkpointing=True; the other mode skips the encoder's added layers
+        "gradient_checkpointing_kwargs": {"use_reentrant": False},
     } | options
     trainer = Seq2SeqTrainer(
         model=model,

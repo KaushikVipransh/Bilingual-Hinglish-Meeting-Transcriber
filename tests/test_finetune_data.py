@@ -106,3 +106,16 @@ def test_take_hours_picks_a_repeatable_random_part():
     assert part == take_hours(rows[::-1], 1)
     assert [r["id"] for r in part] != [str(i) for i in range(len(part))]
     assert take_hours(rows, None) == rows
+
+
+def test_saving_memory_still_trains_every_added_layer(tmp_path):
+    # with the wrong checkpointing mode, the encoder's added layers silently get no gradient
+    pytest.importorskip("peft")
+    model = tiny_model()
+    start = {n: p.detach().clone() for n, p in model.named_parameters() if "lora_B" in n}
+    options = dict(per_device_train_batch_size=4, warmup_steps=0, dataloader_num_workers=0, max_steps=2)
+    trainer = train(model, RandomSpeech(), RandomSpeech(), tmp_path, 1, gradient_checkpointing=True, **options)
+    assert trainer.args.gradient_checkpointing_kwargs == {"use_reentrant": False}
+    end = {n: p.detach().cpu() for n, p in trainer.model.named_parameters() if "lora_B" in n}
+    assert any("encoder" in n for n in end)
+    assert [n for n in start if torch.equal(start[n], end[n])] == []
