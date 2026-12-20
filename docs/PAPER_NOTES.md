@@ -192,8 +192,8 @@ Test meetings are never used for training or prompt tuning; models and prompts a
 
 - Not explained by repeated sentences: 9 of the 200 also occur in the training hour; without them T-WER goes from 79.5 to 25.2.
 - 53 of the 200 occur somewhere in the full training set, so **after full training, also report validation without repeated sentences**. In the blind test, 180 of 4,034 occur in the full training set, and no recordings are shared.
-- whisper-large-v3-turbo without training, same 200 clips: WER 35.0, T-WER 29.4 [24.5, 36.2].
-- Speed on one T4: 1.5 minutes per hour of audio per epoch.
+- **whisper-large-v3-turbo**, same hour of data and same 200 clips (batch 8 with 2 accumulation steps, gradient checkpointing): WER 35.0 [29.7, 42.1] to **22.3** [18.9, 25.6], CER 27.4 to 15.8, T-WER 29.4 [24.4, 35.9] to **18.9** [16.0, 21.7].
+- Speed on one T4, per hour of audio per epoch: small 1.5 minutes (13.3 GB), turbo 8.0 minutes (6.8 GB, with checkpointing).
 
 ## 8. Observations so far (not results)
 
@@ -251,4 +251,4 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | 20 Dec 2026 | 3 | **First results:** ready-made models on the blind test; listening check; timing correction method |
 | 20 Dec 2026 | 3 | Timing correction run on all training audio; agreement with the listening check; corrected training set |
 | 20 Dec 2026 | 3 | Second listening check (26% to 10% bad clips); final cut-off and training set size |
-| 20 Dec 2026 | 3 | One-hour fine-tuning trial of Whisper-small; repeated-sentence check |
+| 20 Dec 2026 | 3 | One-hour fine-tuning trials of Whisper-small and whisper-large-v3-turbo; repeated-sentence check |
