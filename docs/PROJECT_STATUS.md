@@ -21,7 +21,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | 0. Setup | 11–20 Dec | **Code done.** Team tasks still open (see below) |
 | 1. Basic working version | 21 Dec – 10 Jan | **Done 13 Dec** |
 | 2. Data | 15 Dec – 31 Jan | **In progress.** MUCS blind test prepared on Kaggle (notebook 02, matches the local check); notebook 01 (train/test) done: 83.5 h training, 4.5 h validation, 5.2 h test. **The listening check failed: 13 of 50 training clips are bad**, so the sentence times were corrected (68.02 h training, 3.7 h validation). Second check: 3 of 30 random clips bad. HinglishMeet not started |
-| 3. Speech recognition (RQ1) | 11 Jan – 21 Feb | **In progress.** Metrics and baselines done (Whisper-large-v3 best, T-WER 24.3%); training code ready; fine-tuning not started |
+| 3. Speech recognition (RQ1) | 11 Jan – 21 Feb | **In progress.** Metrics and baselines done (Whisper-large-v3 best, T-WER 24.3% on the blind test). One-hour training trial of Whisper-small works: T-WER 78.8% to 25.5% on 200 validation clips. Full training not started |
 | 4. Speakers and minutes (RQ2) | 1 Feb – 7 Mar | Not started |
 | 5. App and deployment | 15 Feb – 21 Mar | Not started (may be moved earlier, see Next steps) |
 | 6. Sanskrit (RQ3) | 8 Mar – 4 Apr | Not started |
@@ -36,7 +36,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 - Rejects silent, empty, corrupt, unsupported and over-30-minute files with clear messages.
 - WER, CER and T-WER scoring (`evaluation/metrics.py`), checked on the real MUCS blind test.
 - First results: three ready-made speech models scored on the full MUCS blind test (`results/baselines_mucs_blind.json`, table in PAPER_NOTES).
-- 121 automatic tests (a few, with the real Whisper model, only with `--runslow`); GitHub runs the fast ones on every push.
+- 122 automatic tests (a few, with the real Whisper model, only with `--runslow`); GitHub runs the fast ones on every push.
 - Tested on one real 2.3-minute English meeting clip: 96 s on an 8-core laptop CPU, minutes produced in Sanskrit.
 
 **Not yet:** speaker labels (everyone is `SPEAKER_00`), Hinglish fine-tuning, long meetings (transcripts over 20,000 characters are refused), export to PDF/DOCX, deployment.
@@ -128,7 +128,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 
 ## Next steps
 
-1. **Phase 3:** check the one-hour training trial (notebook 07), then plan the full training within the weekly GPU quota.
+1. **Phase 3:** finish the trial for whisper-large-v3-turbo (it first ran out of GPU memory), then plan the full training within the weekly GPU quota.
 2. **HinglishMeet:** pick the 2 development meetings and time how long correcting them takes.
 3. **Phase 3:** fine-tune on the corrected clips: first one hour of data as a trial, then all of it. Use a large model in the deployed app; Whisper-small is too inaccurate for Hinglish.
 4. Optionally move a first ZeroGPU deployment forward (needs a Space created and a one-time Hugging Face login on the laptop).
@@ -151,4 +151,4 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | 19 Dec 2026 | 2 (part) | MUCS parser, cleaning, validation split, manifests and Kaggle notebook (64 tests) |
 | 19 Dec 2026 | 3 (part) | WER, CER, T-WER; blind test chosen as main test set, with its own notebook; T-WER credited to its authors (95 tests) |
 | 19 Dec 2026 | Planning | Main question and metric agreed; HinglishMeet size set; architecture diagram; first literature search; notebook 02 run on Kaggle |
-| 20 Dec 2026 | 2–3 | Full MUCS prepared; baselines scored on the blind test; listening check failed (13/50); forced alignment and training code written; training times corrected and checked twice by ear; fine-tuning notebook (121 tests) |
+| 20 Dec 2026 | 2–3 | Full MUCS prepared; baselines scored on the blind test; listening check failed (13/50); forced alignment and training code written; training times corrected and checked twice by ear; fine-tuning notebook; one-hour trial of Whisper-small (122 tests) |

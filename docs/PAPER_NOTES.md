@@ -183,6 +183,18 @@ Test meetings are never used for training or prompt tuning; models and prompts a
 - Removing timestamps does not help the others on the same 200 clips: small 71.0 to 80.0, large-v3 21.1 to 21.9.
 - **Not directly comparable with the published MUCS numbers** (different normalisation). Run the authors' scorer on the saved transcripts before comparing.
 
+**Fine-tuning trial, one hour of data [Observation, not a final result]** (20 Dec 2026): Whisper-small, LoRA rank 32 on `q_proj` and `v_proj`, learning rate 1e-3, 3 epochs, batch 16, 714 corrected clips (1.0 h). Scored on 200 clips spread over the validation recordings; the blind test was not used.
+
+| Whisper-small | WER % | CER % | T-WER % |
+|---|---|---|---|
+| Before | 80.4 [60.0, 119.2] | 57.6 | 78.8 [58.3, 118.1] |
+| After | 28.4 [24.5, 32.6] | 18.4 | 25.5 [22.2, 29.3] |
+
+- Not explained by repeated sentences: 9 of the 200 also occur in the training hour; without them T-WER goes from 79.5 to 25.2.
+- 53 of the 200 occur somewhere in the full training set, so **after full training, also report validation without repeated sentences**. In the blind test, 180 of 4,034 occur in the full training set, and no recordings are shared.
+- whisper-large-v3-turbo without training, same 200 clips: WER 35.0, T-WER 29.4 [24.5, 36.2].
+- Speed on one T4: 1.5 minutes per hour of audio per epoch.
+
 ## 8. Observations so far (not results)
 
 All from one 2.3-minute English meeting clip (from YouTube, ending in music) unless stated. n = 1; use only as anecdotes or motivation.
@@ -239,3 +251,4 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | 20 Dec 2026 | 3 | **First results:** ready-made models on the blind test; listening check; timing correction method |
 | 20 Dec 2026 | 3 | Timing correction run on all training audio; agreement with the listening check; corrected training set |
 | 20 Dec 2026 | 3 | Second listening check (26% to 10% bad clips); final cut-off and training set size |
+| 20 Dec 2026 | 3 | One-hour fine-tuning trial of Whisper-small; repeated-sentence check |

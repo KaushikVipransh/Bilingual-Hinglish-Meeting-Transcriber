@@ -135,7 +135,7 @@ Connect every step using ready-made models before improving any of them.
 
 - [x] `script.py` and `evaluation/`: WER, CER and T-WER, with hand-checked tests
 - [ ] **Baselines** on MUCS blind test (main, **done 20 Dec**), MUCS test and HinglishMeet development: `whisper-small`, `whisper-large-v3`, IndicWhisper (Hindi)
-- [ ] LoRA fine-tune `whisper-small` on MUCS: first on 1 hour of data to prove it works, then all of it
+- [ ] LoRA fine-tune `whisper-small` on MUCS: first on 1 hour of data to prove it works (**done 20 Dec**), then all of it
 - [ ] Save a checkpoint every 500 steps, because Kaggle sessions end without warning
 - [ ] Error analysis: where in the sentence switches fail, English words, names
 - [ ] Stretch: fine-tune `whisper-large-v3-turbo`
