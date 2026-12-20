@@ -20,7 +20,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 |---|---|---|
 | 0. Setup | 11–20 Dec | **Code done.** Team tasks still open (see below) |
 | 1. Basic working version | 21 Dec – 10 Jan | **Done 13 Dec** |
-| 2. Data | 15 Dec – 31 Jan | **In progress.** MUCS blind test prepared on Kaggle (notebook 02, matches the local check); notebook 01 (train/test) done: 83.5 h training, 4.5 h validation, 5.2 h test. **The listening check failed: 13 of 50 training clips are bad**, so the sentence times were corrected (68.8 h training, 3.75 h validation); a second listening check of 40 clips is open. HinglishMeet not started |
+| 2. Data | 15 Dec – 31 Jan | **In progress.** MUCS blind test prepared on Kaggle (notebook 02, matches the local check); notebook 01 (train/test) done: 83.5 h training, 4.5 h validation, 5.2 h test. **The listening check failed: 13 of 50 training clips are bad**, so the sentence times were corrected (68.02 h training, 3.7 h validation). Second check: 3 of 30 random clips bad. HinglishMeet not started |
 | 3. Speech recognition (RQ1) | 11 Jan – 21 Feb | **In progress.** Metrics and baselines done (Whisper-large-v3 best, T-WER 24.3%); training code ready; fine-tuning not started |
 | 4. Speakers and minutes (RQ2) | 1 Feb – 7 Mar | Not started |
 | 5. App and deployment | 15 Feb – 21 Mar | Not started (may be moved earlier, see Next steps) |
@@ -36,7 +36,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 - Rejects silent, empty, corrupt, unsupported and over-30-minute files with clear messages.
 - WER, CER and T-WER scoring (`evaluation/metrics.py`), checked on the real MUCS blind test.
 - First results: three ready-made speech models scored on the full MUCS blind test (`results/baselines_mucs_blind.json`, table in PAPER_NOTES).
-- 120 automatic tests (a few, with the real Whisper model, only with `--runslow`); GitHub runs the fast ones on every push.
+- 121 automatic tests (a few, with the real Whisper model, only with `--runslow`); GitHub runs the fast ones on every push.
 - Tested on one real 2.3-minute English meeting clip: 96 s on an 8-core laptop CPU, minutes produced in Sanskrit.
 
 **Not yet:** speaker labels (everyone is `SPEAKER_00`), Hinglish fine-tuning, long meetings (transcripts over 20,000 characters are refused), export to PDF/DOCX, deployment.
@@ -72,6 +72,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | `notebooks/04_store_mucs_audio.ipynb` | Keeps the training audio on Kaggle so GPU runs don't download it |
 | `notebooks/05_align_mucs.ipynb` | Finds the true sentence times of all training recordings (about 2.2 GPU hours) |
 | `notebooks/06_corrected_training_set.ipynb` | Builds the corrected manifests and a 40-clip listening sample. **Train on these, not on notebook 01's** |
+| `notebooks/07_finetune.ipynb` | Fine-tunes Whisper with LoRA and compares before and after on validation clips |
 | `notebooks/03_baselines.ipynb` | Kaggle GPU notebook: scores the ready-made models on the blind test |
 | `tests/` | One test file per module; `fixtures/hello.wav` is a synthetic English clip |
 
@@ -127,7 +128,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 
 ## Next steps
 
-1. **Phase 2:** someone who knows Hindi listens to the 40 clips at https://www.kaggle.com/code/vipranshkaushik/sabha-06-corrected-training-set (private, lead's account).
+1. **Phase 3:** check the one-hour training trial (notebook 07), then plan the full training within the weekly GPU quota.
 2. **HinglishMeet:** pick the 2 development meetings and time how long correcting them takes.
 3. **Phase 3:** fine-tune on the corrected clips: first one hour of data as a trial, then all of it. Use a large model in the deployed app; Whisper-small is too inaccurate for Hinglish.
 4. Optionally move a first ZeroGPU deployment forward (needs a Space created and a one-time Hugging Face login on the laptop).
@@ -150,4 +151,4 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | 19 Dec 2026 | 2 (part) | MUCS parser, cleaning, validation split, manifests and Kaggle notebook (64 tests) |
 | 19 Dec 2026 | 3 (part) | WER, CER, T-WER; blind test chosen as main test set, with its own notebook; T-WER credited to its authors (95 tests) |
 | 19 Dec 2026 | Planning | Main question and metric agreed; HinglishMeet size set; architecture diagram; first literature search; notebook 02 run on Kaggle |
-| 20 Dec 2026 | 2–3 | Full MUCS prepared; baselines scored on the blind test; listening check failed (13/50); forced alignment and training code written; training times corrected (120 tests) |
+| 20 Dec 2026 | 2–3 | Full MUCS prepared; baselines scored on the blind test; listening check failed (13/50); forced alignment and training code written; training times corrected and checked twice by ear; fine-tuning notebook (121 tests) |

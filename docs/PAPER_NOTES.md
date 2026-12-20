@@ -119,8 +119,10 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 **Timing correction [Fact; run on all 521 recordings, 20 Dec 2026]:** forced alignment of each whole recording with its full text, using the MMS-300m CTC aligner (`MahmoudAshraf/mms-300m-1130-forced-aligner`, CC BY-NC 4.0, used only to find times). Text is romanised with uroman; numbers match any sound. A sentence may move up to 5 s. Clips get up to 0.2 s of silence each side and never overlap. Check: shifting the given times by up to ±1.5 s gave the same answer for 97–100% of sentences in three recordings.
 - 52,823 of 52,825 sentences were placed. Speech ran more than 0.1 s past the given start or end in **29.4%** of them.
 - Agreement with the listening check: past the given times by more than 0.1 s in **12 of the 13 clips judged bad and 5 of the 37 judged good**. The listener did not see the alignment.
-- Corrected training set: 48,196 clips, 68.83 h, 495 recordings. Validation: 2,710 clips, 3.75 h, the same 26 recordings as before. Hours fall mostly because silence between sentences is no longer included.
-- Removed: 1,773 sentences with alignment score below -2.5 (text does not match the audio), 113 with too little text for the audio, 22 over 30 s, 9 too short, 2 not placed. **The -2.5 cut-off is a first choice, to be confirmed by a second listening check of 40 clips.**
+- Second listening check, same listener, 40 corrected clips (cut-off then -2.5): **3 of 30 random clips bad (10%), down from 13 of 50 (26%)**, and 3 of the 10 weakest matches bad. With so few clips the true rates are uncertain, and the listener knew the clips had been corrected.
+- 4 of these 6 bad clips scored below -2.25, so the cut-off was raised to **-2.25**. It was chosen on training clips only.
+- **Corrected training set: 47,622 clips, 68.02 h, 495 recordings. Validation: 2,678 clips, 3.7 h**, the same 26 recordings as before. Hours fall mostly because silence between sentences is no longer included.
+- Removed: 2,383 sentences below the cut-off, 110 with too little text for the audio, 21 over 30 s, 9 too short, 2 not placed.
 
 **Overlap between original training and test [Fact]:** no shared recordings or speaker IDs. 1,303 of 3,136 test utterances (41.5%) have exactly the same text as a training utterance. The MUCS paper reports 33.9%; it does not match our count, and the cause is not established (the way of counting may differ). Both support using the blind test as the main test.
 
@@ -236,3 +238,4 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | 20 Dec 2026 | 2–3 | Full MUCS counts and overlap; decoding settings and confidence intervals; observation O6 |
 | 20 Dec 2026 | 3 | **First results:** ready-made models on the blind test; listening check; timing correction method |
 | 20 Dec 2026 | 3 | Timing correction run on all training audio; agreement with the listening check; corrected training set |
+| 20 Dec 2026 | 3 | Second listening check (26% to 10% bad clips); final cut-off and training set size |

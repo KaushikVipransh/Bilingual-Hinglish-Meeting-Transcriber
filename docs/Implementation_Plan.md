@@ -116,7 +116,7 @@ Connect every step using ready-made models before improving any of them.
 
 **Public data (A)**
 - [x] Download MUCS Hindi-English on Kaggle; listen to 50 clips to check that audio and text match (13 bad)
-- [ ] Correct the sentence times, then listen to a new sample
+- [x] Correct the sentence times, then listen to a new sample (3 of 30 bad)
 - [x] Keep the official test split untouched; hold out 5% of training as validation, split by recording
 - [ ] Save manifests (`audio_path, text, duration, split`)
 
