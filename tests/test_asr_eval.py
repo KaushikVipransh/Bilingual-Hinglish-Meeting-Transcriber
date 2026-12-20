@@ -106,8 +106,9 @@ def test_batch_with_a_no_speech_clip_is_still_turned_into_text():
 
 
 @pytest.mark.slow
-def test_real_whisper_handles_a_batch_that_contains_silence():
+@pytest.mark.parametrize("timestamps", [True, False])
+def test_real_whisper_handles_a_batch_that_contains_silence(timestamps):
     hello, _ = sf.read("tests/fixtures/hello.wav", dtype="float32")
-    texts = whisper("openai/whisper-small", language="en")([hello, np.zeros(32000, dtype=np.float32)])
+    texts = whisper("openai/whisper-small", language="en", timestamps=timestamps)([hello, np.zeros(32000, dtype=np.float32)])
     assert len(texts) == 2
     assert texts[0].strip()

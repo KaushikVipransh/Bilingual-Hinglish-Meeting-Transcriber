@@ -109,7 +109,9 @@ def to_text(processor, tokens) -> list[str]:
     return processor.batch_decode(tokens.long(), skip_special_tokens=True)
 
 
-def whisper(model_path: str, generation_config: str | None = None, language: str = "hi") -> TranscribeBatch:
+def whisper(
+    model_path: str, generation_config: str | None = None, language: str = "hi", timestamps: bool = True
+) -> TranscribeBatch:
     """Whisper with the same safeguards as the app, the same for every model.
 
     Plain greedy decoding lets ready-made Whisper repeat one word until it runs out of room,
@@ -117,6 +119,7 @@ def whisper(model_path: str, generation_config: str | None = None, language: str
     clip is decoded again at a higher temperature; the random seed is fixed for each batch.
 
     `generation_config` names a model to borrow settings from, for checkpoints too old to have them.
+    Set `timestamps=False` for models that were fine-tuned on text without timestamps.
     """
     import torch
     from transformers import GenerationConfig, WhisperForConditionalGeneration, WhisperProcessor
@@ -137,7 +140,7 @@ def whisper(model_path: str, generation_config: str | None = None, language: str
                 attention_mask=inputs.attention_mask.to(device),
                 language=language,
                 task="transcribe",
-                return_timestamps=True,
+                return_timestamps=timestamps,
                 **SAFEGUARDS,
             )
         return to_text(processor, tokens)
