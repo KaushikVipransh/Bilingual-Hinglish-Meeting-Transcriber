@@ -3,7 +3,8 @@
 import json
 import random
 import re
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 MIN_SECONDS = 0.5
@@ -73,6 +74,30 @@ def problem(u: Utterance) -> str | None:
     if rate > MAX_CHARS_PER_SECOND:
         return "text_too_long_for_audio"
     return None
+
+
+def correct_times(
+    utterances: list[Utterance], times: dict[str, dict], min_score: float
+) -> tuple[list[Utterance], dict[str, int]]:
+    """Use the times found by `training.align` and drop what is still unsafe to train on.
+
+    `min_score` is the lowest alignment score to keep: below it the audio does not say the text.
+    Returns the kept utterances and how many were removed for each reason.
+    """
+    kept, removed = [], Counter()
+    for u in utterances:
+        found = times.get(u.id)
+        if found is None:
+            removed["not_aligned"] += 1
+        elif found["score"] < min_score:
+            removed["text_does_not_match_audio"] += 1
+        else:
+            moved = replace(u, start=found["start"], end=found["end"])
+            if reason := problem(moved):
+                removed[reason] += 1
+            else:
+                kept.append(moved)
+    return kept, dict(removed)
 
 
 def split_validation(

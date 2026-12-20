@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from training.mucs import Utterance, problem, read_kaldi, split_validation, summarize, write_manifest
+from training.mucs import Utterance, correct_times, problem, read_kaldi, split_validation, summarize, write_manifest
 
 
 def utt(i=0, rec="recA", start=0.0, end=5.0, text="इस tutorial में आपका स्वागत है", speaker="s1"):
@@ -88,3 +88,15 @@ def test_summary_counts_hours_and_word_scripts():
     assert s["utterances"] == 1 and s["recordings"] == 1
     assert s["hours"] == 0.5
     assert s["devanagari_word_pct"] == 50.0 and s["latin_word_pct"] == 50.0
+
+
+def test_corrected_times_replace_the_given_ones_and_mismatches_are_dropped():
+    utts = [utt(0), utt(1), utt(2), utt(3)]
+    times = {
+        "u0": {"start": 0.4, "end": 5.7, "score": -0.5},
+        "u1": {"start": 5.7, "end": 9.0, "score": -3.0},  # the audio does not say this text
+        "u2": {"start": 9.0, "end": 45.0, "score": -0.5},  # now longer than Whisper's window
+    }
+    kept, removed = correct_times(utts, times, min_score=-2.5)
+    assert [(u.id, u.start, u.end, u.text) for u in kept] == [("u0", 0.4, 5.7, utts[0].text)]
+    assert removed == {"text_does_not_match_audio": 1, "too_long": 1, "not_aligned": 1}
