@@ -4,7 +4,7 @@ import soundfile as sf
 
 torch = pytest.importorskip("torch")
 
-from training.finetune import SpeechDataset, add_lora, collate, train  # noqa: E402
+from training.finetune import SpeechDataset, add_lora, collate, take_hours, train  # noqa: E402
 
 START, EOS, NO_TIMES = 50258, 50257, 50363
 ZERO = NO_TIMES + 1  # Whisper's <|0.00|>; each later id is 0.02 s more
@@ -97,3 +97,12 @@ def test_only_the_small_added_layers_are_trained():
     pytest.importorskip("peft")
     names = [n for n, p in tiny_model().named_parameters() if p.requires_grad]
     assert names and all("lora_" in n for n in names)
+
+
+def test_take_hours_picks_a_repeatable_random_part():
+    rows = [{"id": str(i), "duration": 36.0} for i in range(500)]  # 5 hours
+    part = take_hours(rows, 1)
+    assert sum(r["duration"] for r in part) == pytest.approx(3600, abs=36)
+    assert part == take_hours(rows[::-1], 1)
+    assert [r["id"] for r in part] != [str(i) for i in range(len(part))]
+    assert take_hours(rows, None) == rows

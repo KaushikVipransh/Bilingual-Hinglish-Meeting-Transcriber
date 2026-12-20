@@ -1,5 +1,6 @@
 """Fine-tune Whisper on MUCS manifests with LoRA."""
 
+import random
 from functools import partial
 from pathlib import Path
 from typing import Sequence
@@ -58,6 +59,21 @@ def collate(items: Sequence[dict], decoder_start_token_id: int) -> dict:
         "input_features": torch.stack([item["input_features"] for item in items]),
         "labels": torch.nn.utils.rnn.pad_sequence(labels, batch_first=True, padding_value=-100),
     }
+
+
+def take_hours(rows: Sequence[dict], hours: float | None, seed: int = 13) -> Sequence[dict]:
+    """A random part of about `hours` of audio, the same every time; everything if `hours` is None."""
+    if hours is None:
+        return rows
+    mixed = sorted(rows, key=lambda r: r["id"])
+    random.Random(seed).shuffle(mixed)
+    part, seconds = [], 0.0
+    for row in mixed:
+        if seconds + row["duration"] > hours * 3600:
+            break
+        part.append(row)
+        seconds += row["duration"]
+    return part
 
 
 def add_lora(model, rank: int = 32):
