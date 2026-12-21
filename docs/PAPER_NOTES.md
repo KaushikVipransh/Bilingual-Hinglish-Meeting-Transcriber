@@ -180,6 +180,20 @@ Test meetings are never used for training or prompt tuning; models and prompts a
 | Whisper-large-v3 | **31.8** [29.3, 34.4] | **26.0** [23.6, 28.6] | **24.3** [22.1, 26.8] | 67 |
 
 - T-WER difference to large-v3, paired over recordings: Whisper-small +53.0 to +66.7 points, IndicWhisper +22.3 to +35.7.
+
+**Fine-tuned Whisper-small on the full MUCS blind test [Result]** (21 Dec 2026; same 4,034 clips, decoding settings and scoring as the table above; code 00f3aa6; model from Section 7b's full fine-tuning, chosen before the blind test was run; raw scores in `results/finetune_small_mucs_blind.json`).
+
+| Model | WER % | CER % | T-WER % | Minutes |
+|---|---|---|---|---|
+| Whisper-small, ready-made | 86.5 [79.3, 95.2] | 71.6 [64.7, 80.1] | 83.6 [76.2, 92.5] | 143 |
+| Whisper-large-v3, ready-made | 31.8 [29.3, 34.4] | 26.0 [23.6, 28.6] | 24.3 [22.1, 26.8] | 67 |
+| **Whisper-small, fine-tuned (68 h)** | **23.7** [20.7, 27.1] | **18.7** [15.8, 21.9] | **21.0** [18.1, 24.3] | 16 |
+
+- Fine-tuning cut Whisper-small's T-WER from 83.6% to 21.0% (a 75% relative reduction).
+- Fine-tuned small minus large-v3, paired over recordings (2,000 resamples, seed 13): **-3.4 T-WER points [-5.1, -1.6]**; better on 29 of 35 recordings.
+- Without the 177 clips whose sentence also occurs in training (3,857 clips, all 35 recordings): 21.3% vs 24.4%, difference -3.1 [-4.8, -1.3], better on 27 of 35. Repeated sentences do not explain the gain.
+- Fine-tuned small is about 4 times faster than large-v3 on a T4 (16 vs 67 minutes) and uses 3.3 GB. One clip has no output; one has far too much text (ready-made small: 119 and 138).
+- Gap to validation (10.0%): the blind recordings are less like the training tutorials; the blind test stays the paper's figure.
 - Whisper-small: 138 clips with far too much text cause 20% of its T-WER errors; 119 clips have no output; 49 contain a third script.
 - IndicWhisper writes 15% more words than the reference, often fluent sentences that were not said. Checked on 200 clips that this is not our decoding: T-WER 47.9 (as in the full test), 45.1 (no timestamps), 46.2 (no timestamps, plain greedy).
 - Removing timestamps does not help the others on the same 200 clips: small 71.0 to 80.0, large-v3 21.1 to 21.9.
@@ -269,3 +283,4 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | 20 Dec 2026 | 3 | Second listening check (26% to 10% bad clips); final cut-off and training set size |
 | 20 Dec 2026 | 3 | One-hour fine-tuning trials of Whisper-small and whisper-large-v3-turbo; repeated-sentence check |
 | 21 Dec 2026 | 3 | Fine-tuning method; Whisper-small fully trained: validation T-WER 10.0% (10.7% on unseen sentences) |
+| 21 Dec 2026 | 3 | **Fine-tuned Whisper-small on the blind test: T-WER 21.0%, 3.4 points better than large-v3 (paired [-5.1, -1.6])** |

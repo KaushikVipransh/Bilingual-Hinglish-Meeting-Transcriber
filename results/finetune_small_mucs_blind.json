@@ -1,0 +1,64 @@
+{
+  "code": "00f3aa6",
+  "transformers": "5.20.2",
+  "limit": null,
+  "results": {
+    "whisper-small-finetuned": {
+      "utterances": 4034,
+      "recordings": 35,
+      "wer": {
+        "rate": 0.23714376522936753,
+        "errors": 11192,
+        "reference_length": 47195,
+        "ci95": [
+          0.20733305698563242,
+          0.2711260978263623
+        ]
+      },
+      "cer": {
+        "rate": 0.18650395560578548,
+        "errors": 44061,
+        "reference_length": 236247,
+        "ci95": [
+          0.15797431656323446,
+          0.21932737102767777
+        ]
+      },
+      "t_wer": {
+        "rate": 0.20953490835893632,
+        "errors": 9889,
+        "reference_length": 47195,
+        "ci95": [
+          0.18050614057537495,
+          0.24334283213742483
+        ]
+      },
+      "minutes": 15.9,
+      "full_test_minutes_estimate": 15.9,
+      "gpu_gb": 3.3
+    }
+  },
+  "kaggle_run": "vipranshkaushik/sabha-08-blind-test-small-finetuned v1",
+  "model": "whisper-small fine-tuned on 68 h of corrected MUCS (sabha-07-finetune-small-full v1)",
+  "paired_vs_whisper_large_v3_t_wer_points": {
+    "difference": -3.39,
+    "ci95": [
+      -5.07,
+      -1.63
+    ],
+    "recordings_better": "29 of 35"
+  },
+  "unseen_sentences_only": {
+    "utterances": 3857,
+    "t_wer": {
+      "finetuned_small": 0.213,
+      "whisper_large_v3": 0.2439,
+      "difference": -3.08,
+      "ci95": [
+        -4.78,
+        -1.28
+      ]
+    },
+    "recordings_better": "27 of 35"
+  }
+}
