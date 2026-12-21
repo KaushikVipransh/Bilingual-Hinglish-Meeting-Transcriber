@@ -2,7 +2,7 @@
 
 Material for writing the research paper. Engineering status lives in [PROJECT_STATUS.md](PROJECT_STATUS.md); both files are updated together at the end of every phase.
 
-**Last updated:** 20 Dec 2026, during Phases 2 and 3
+**Last updated:** 21 Dec 2026, during Phases 2 and 3
 
 **How to read this file:** each item is marked by how firm it is.
 - **[Fact]** checked against a source or our code.
@@ -151,7 +151,9 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 - Decoding for all speech models: Hindi language token, temperature fallback (0.0 to 1.0) with compression-ratio 1.35, log-probability -1.0 and no-speech 0.6 thresholds, fixed seed. Clips over 30 s are split and their text joined.
 - Sanity check on the blind references (synthetic, not a model result): rewriting every mappable English word in Devanagari gives WER 26.70% and T-WER 0.00%; the authors' conversion rule gives 0.04%, the 20 words above.
 
-**Planned [Plan]:** LoRA fine-tuning of Whisper on MUCS; pyannote diarization with DER; splitting long transcripts; mBART baseline; bootstrap 95% confidence intervals over meetings; Sanskrit automatic checks.
+**Fine-tuning [Fact]:** LoRA (rank 32, alpha 64) on the attention `q_proj` and `v_proj` layers of Whisper, learning rate 1e-3 with 500 warm-up steps, labels with timestamps, fp16, on the 47,622 corrected MUCS clips (68.02 h). Validation loss every 500 steps; the run saves a checkpoint and stops after 8 hours, and can be continued. After training the LoRA layers are merged into the model. Same decoding settings as the baselines.
+
+**Planned [Plan]:** pyannote diarization with DER; splitting long transcripts; mBART baseline; bootstrap 95% confidence intervals over meetings; Sanskrit automatic checks.
 
 ## 7. Evaluation plan [Plan]
 
@@ -195,6 +197,19 @@ Test meetings are never used for training or prompt tuning; models and prompts a
 - **whisper-large-v3-turbo**, same hour of data and same 200 clips (batch 8 with 2 accumulation steps, gradient checkpointing): WER 35.0 [29.7, 42.1] to **22.3** [18.9, 25.6], CER 27.4 to 15.8, T-WER 29.4 [24.4, 35.9] to **18.9** [16.0, 21.7].
 - Speed on one T4, per hour of audio per epoch: small 1.5 minutes (13.3 GB), turbo 8.0 minutes (6.8 GB, with checkpointing).
 
+**Whisper-small, full fine-tuning [Result on validation; blind test still to do]** (21 Dec 2026): all 47,622 corrected clips (68.02 h), 3 epochs (8,931 steps), batch 8 with 2 accumulation steps, 250.5 minutes on one T4 (1.23 minutes per audio-hour per epoch, 8.5 GB). Same 200 validation clips (26 recordings) as the trials; the blind test was not used. Details in `results/finetune_small_validation.json`.
+
+| Whisper-small on 200 validation clips | WER % | CER % | T-WER % |
+|---|---|---|---|
+| Ready-made (from the trial) | 80.4 [60.0, 119.2] | 57.6 | 78.8 [58.3, 118.1] |
+| After 1 h of data | 28.4 [24.4, 32.4] | 18.4 | 25.5 [21.9, 29.1] |
+| **After 68 h, 3 epochs** | **11.4** [9.3, 13.5] | **7.9** [6.2, 9.7] | **10.0** [7.9, 12.0] |
+| Same, only the 149 clips whose sentence never occurs in training (24 recordings) | 12.4 [10.0, 14.7] | 8.9 [7.1, 10.8] | 10.7 [8.4, 13.2] |
+
+- Repeated sentences explain little: on the 149 unseen-sentence clips, T-WER is 10.7 (all 200: 10.0). For the trials on the same 149 clips: small 24.2, turbo 18.1.
+- Validation loss fell at every check after step 2,000 and was still falling at the end (0.318 at step 500, 0.193 at 4,000, 0.128 at 8,931), so more data or epochs may still help.
+- Fully trained small (10.0) beats the turbo one-hour trial (18.9) on validation. Validation recordings are tutorials like the training data, so this is in-domain; **the blind test is the figure for the paper**.
+
 ## 8. Observations so far (not results)
 
 All from one 2.3-minute English meeting clip (from YouTube, ending in music) unless stated. n = 1; use only as anecdotes or motivation.
@@ -212,6 +227,7 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 
 - HinglishMeet is small (2 hours), so only large differences will be detectable; it is sourced from YouTube, not private meetings; not released as audio.
 - MUCS is lecture speech, not meetings.
+- Validation scores of the fine-tuned models are on 200 clips from 26 recordings of the same kind as the training data; they are in-domain and only guide choices.
 - The regular MUCS test shares 33.9% of its sentences with training, so fine-tuned scores on it are optimistic; the blind test is the main figure.
 - T-WER only forgives words in the mapping file.
 - Sanskrit minutes are evaluated automatically, without human raters.
@@ -252,3 +268,4 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | 20 Dec 2026 | 3 | Timing correction run on all training audio; agreement with the listening check; corrected training set |
 | 20 Dec 2026 | 3 | Second listening check (26% to 10% bad clips); final cut-off and training set size |
 | 20 Dec 2026 | 3 | One-hour fine-tuning trials of Whisper-small and whisper-large-v3-turbo; repeated-sentence check |
+| 21 Dec 2026 | 3 | Fine-tuning method; Whisper-small fully trained: validation T-WER 10.0% (10.7% on unseen sentences) |
