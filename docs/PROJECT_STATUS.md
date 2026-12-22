@@ -31,15 +31,15 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 ## What works now
 
 - `python app.py` opens a local Gradio page at http://127.0.0.1:7860.
-- Upload or record audio (WAV, MP3, FLAC, OGG; M4A/WebM only where PyAV works) → Whisper-small transcript → Groq writes minutes in the chosen language.
+- Upload or record audio (WAV, MP3, FLAC, OGG; M4A/WebM only where PyAV works) → transcript from our **fine-tuned whisper-large-v3-turbo** (downloaded from Hugging Face on first use; `SABHA_ASR_MODEL` switches to another model, `SABHA_ASR_LANGUAGE` sets the decoding language, default `hi`) → Groq writes minutes in the chosen language. On the laptop CPU the 4-second test clip takes 28 s end to end.
 - Changing the language after a run rewrites the minutes in about 10 s without transcribing again.
 - Rejects silent, empty, corrupt, unsupported and over-30-minute files with clear messages.
 - WER, CER and T-WER scoring (`evaluation/metrics.py`), checked on the real MUCS blind test.
 - First results: three ready-made speech models scored on the full MUCS blind test (`results/baselines_mucs_blind.json`, table in PAPER_NOTES).
-- 122 automatic tests (a few, with the real Whisper model, only with `--runslow`); GitHub runs the fast ones on every push.
+- 127 automatic tests (a few, with real Whisper models, only with `--runslow`); GitHub runs the fast ones on every push.
 - Tested on one real 2.3-minute English meeting clip: 96 s on an 8-core laptop CPU, minutes produced in Sanskrit.
 
-**Not yet:** speaker labels (everyone is `SPEAKER_00`), a fine-tuned model inside the app (fine-tuned turbo is the best on the blind test but is not wired in yet), long meetings (transcripts over 20,000 characters are refused), export to PDF/DOCX, deployment.
+**Not yet:** speaker labels (everyone is `SPEAKER_00`), long meetings (transcripts over 20,000 characters are refused), export to PDF/DOCX, deployment.
 
 ## Setup for a new teammate
 
@@ -55,7 +55,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 |---|---|
 | `sabha/schema.py` | Shared types: `Segment`, `ActionItem`, `Minutes`; language codes `en, hinglish, hi, sa` |
 | `sabha/audio.py` | Load audio, convert to 16 kHz mono, validate (length, silence, format) |
-| `sabha/asr.py` | Whisper transcription with anti-hallucination settings; `Transcriber` interface |
+| `sabha/asr.py` | Whisper transcription with anti-hallucination settings; `Transcriber` interface; `from_env` gives the app's model (fine-tuned turbo by default) |
 | `sabha/llm.py` | Groq client: retries, rate limits, token settings |
 | `sabha/minutes.py` | Prompt, JSON parsing, validation, language-script check |
 | `sabha/pipeline.py` | Runs audio → transcript → minutes |
@@ -130,7 +130,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 
 ## Next steps
 
-1. **Phase 3:** put the fine-tuned turbo (now on Hugging Face) into the app. About 6 GPU hours left until 26 Dec.
+1. **Phase 3:** check the fine-tuned turbo on real Hinglish meeting audio (development meetings) and long recordings; tune the clip-length limit for ZeroGPU's daily quota. About 6 GPU hours left until 26 Dec.
 2. **HinglishMeet:** pick the 2 development meetings and time how long correcting them takes.
 3. **Phase 3:** score the fine-tuned models on HinglishMeet development meetings once they exist.
 4. Optionally move a first ZeroGPU deployment forward (needs a Space created and a one-time Hugging Face login on the laptop).
@@ -157,3 +157,4 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | 21 Dec 2026 | 3 | Training stops cleanly at a time limit and continues from a checkpoint (123 tests); Whisper-small fully trained on 68 h: validation T-WER 10.0%; blind test T-WER 21.0% (large-v3 24.3%); notebook 03 scores fine-tuned models |
 | 22 Dec 2026 | 3 | whisper-large-v3-turbo fully trained (1 pass): validation T-WER 9.7%, **blind test 18.8%**, the best model |
 | 23 Dec 2026 | 3 | Fine-tuned turbo published on Hugging Face (CC BY-SA 4.0) with a model card; checked it gives the same transcripts on the laptop as on Kaggle |
+| 23 Dec 2026 | 3 | **App switched to the fine-tuned turbo** in Hindi mode; model and language settable by environment variables (127 tests) |

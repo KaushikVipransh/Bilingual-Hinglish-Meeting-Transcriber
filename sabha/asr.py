@@ -1,9 +1,17 @@
 """Speech to text. Whisper is behind a small interface so tests can use a fake."""
 
+import os
+from collections.abc import Mapping
 from typing import Protocol
 
 from .audio import Audio
 from .schema import Segment
+
+
+# Whisper-large-v3-turbo fine-tuned on Hindi-English speech (MUCS 2021): T-WER 18.8% on the
+# MUCS blind test, against 24.3% for ready-made Whisper-large-v3. Trained and scored in Hindi mode.
+DEFAULT_MODEL = "Vipranshkaushik/whisper-large-v3-turbo-hinglish"
+DEFAULT_LANGUAGE = "hi"
 
 
 class Transcriber(Protocol):
@@ -44,7 +52,7 @@ def chunks_to_segments(chunks: list[dict]) -> list[Segment]:
 
 
 class WhisperTranscriber:
-    def __init__(self, model_id: str = "openai/whisper-small", device: str | None = None, language: str | None = None):
+    def __init__(self, model_id: str = DEFAULT_MODEL, device: str | None = None, language: str | None = None):
         self.model_id = model_id
         self.device = device
         self.language = language
@@ -75,3 +83,10 @@ class WhisperTranscriber:
             generate_kwargs=generate_kwargs,
         )
         return chunks_to_segments(result.get("chunks", []))
+
+
+def from_env(env: Mapping[str, str] = os.environ) -> WhisperTranscriber:
+    """The app's transcriber. SABHA_ASR_MODEL picks another model (e.g. openai/whisper-small for
+    quick runs on a laptop CPU); SABHA_ASR_LANGUAGE picks the decoding language, "auto" to detect it."""
+    language = env.get("SABHA_ASR_LANGUAGE", DEFAULT_LANGUAGE)
+    return WhisperTranscriber(env.get("SABHA_ASR_MODEL", DEFAULT_MODEL), language=None if language == "auto" else language)

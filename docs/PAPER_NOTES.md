@@ -132,7 +132,7 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 
 **Audio [Fact]:** formats WAV/MP3/FLAC/OGG (M4A/WebM via PyAV where available); reject > 30 min; reject RMS < 0.001 as silent; resample with polyphase filtering.
 
-**ASR [Fact]:** `openai/whisper-small`, Hugging Face transformers, **sequential long-form decoding** (no fixed 30 s chunking) with: `condition_on_prev_tokens=False`, `compression_ratio_threshold=1.35`, `logprob_threshold=-1.0`, `no_speech_threshold=0.6`, temperature fallback (0.0, 0.2, 0.4, 0.6, 0.8, 1.0). Consecutive identical segments are collapsed.
+**ASR [Fact]:** the app uses our fine-tuned `whisper-large-v3-turbo` (Section 7b) with language token `hi` (until 23 Dec 2026: ready-made `openai/whisper-small`, which observations O1–O6 used), Hugging Face transformers, **sequential long-form decoding** (no fixed 30 s chunking) with: `condition_on_prev_tokens=False`, `compression_ratio_threshold=1.35`, `logprob_threshold=-1.0`, `no_speech_threshold=0.6`, temperature fallback (0.0, 0.2, 0.4, 0.6, 0.8, 1.0). Consecutive identical segments are collapsed.
 
 **Minutes [Fact]:**
 - LLM `openai/gpt-oss-120b` via Groq, temperature 0.2, JSON mode, `reasoning_effort=low`, `max_completion_tokens=4096`.
@@ -295,4 +295,4 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | 21 Dec 2026 | 3 | Fine-tuning method; Whisper-small fully trained: validation T-WER 10.0% (10.7% on unseen sentences) |
 | 21 Dec 2026 | 3 | **Fine-tuned Whisper-small on the blind test: T-WER 21.0%, 3.4 points better than large-v3 (paired [-5.1, -1.6])** |
 | 22 Dec 2026 | 3 | Turbo fully trained (1 epoch); **fine-tuned turbo on the blind test: T-WER 18.8%, 5.6 points better than large-v3 and 2.2 better than fine-tuned small** |
-| 23 Dec 2026 | 3 | Model release (Hugging Face, CC BY-SA 4.0); references for LoRA and the licence question |
+| 23 Dec 2026 | 3 | Model release (Hugging Face, CC BY-SA 4.0); references for LoRA and the licence question; the app now uses the fine-tuned turbo |

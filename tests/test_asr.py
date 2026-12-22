@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from sabha.asr import WhisperTranscriber, chunks_to_segments
+from sabha.asr import DEFAULT_MODEL, WhisperTranscriber, chunks_to_segments, from_env
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -44,7 +44,7 @@ def test_missing_end_time_uses_next_start_or_one_second():
 def test_real_whisper_small_transcribes_english_clip():
     from sabha.audio import load_audio
 
-    segs = WhisperTranscriber(language="en").transcribe(load_audio(FIXTURES / "hello.wav"))
+    segs = WhisperTranscriber("openai/whisper-small", language="en").transcribe(load_audio(FIXTURES / "hello.wav"))
     assert "meeting" in " ".join(s.text for s in segs).lower()
 
 
@@ -81,3 +81,35 @@ def test_consecutive_repeated_segments_are_collapsed():
     chunks.insert(0, {"text": "Let's start.", "timestamp": (0.0, 0.5)})
     segs = chunks_to_segments(chunks)
     assert [s.text for s in segs] == ["Let's start.", "Thank you very much."]
+
+
+def test_app_uses_the_fine_tuned_hinglish_model_in_hindi_mode_by_default():
+    t = from_env({})
+    assert DEFAULT_MODEL == "Vipranshkaushik/whisper-large-v3-turbo-hinglish"
+    assert t.model_id == DEFAULT_MODEL
+    assert t.language == "hi"  # how it was trained and scored on the blind test
+
+
+def test_model_and_language_can_be_changed_with_environment_variables():
+    t = from_env({"SABHA_ASR_MODEL": "openai/whisper-small", "SABHA_ASR_LANGUAGE": "auto"})
+    assert t.model_id == "openai/whisper-small"
+    assert t.language is None  # Whisper detects the language itself
+
+
+def test_hindi_mode_reaches_the_model():
+    import numpy as np
+
+    from sabha.audio import Audio
+
+    t = from_env({})
+    t._pipe = RecordingPipe([{"text": "Hi", "timestamp": (0.0, 1.0)}])
+    t.transcribe(Audio(samples=np.zeros(16000, dtype=np.float32)))
+    assert t._pipe.kwargs["generate_kwargs"]["language"] == "hi"
+
+
+@pytest.mark.slow
+def test_real_fine_tuned_model_keeps_english_words_in_roman_script():
+    from sabha.audio import load_audio
+
+    text = " ".join(s.text for s in from_env({}).transcribe(load_audio(FIXTURES / "hello.wav")))
+    assert "meeting" in text.lower()

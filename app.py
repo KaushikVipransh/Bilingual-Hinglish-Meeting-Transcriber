@@ -59,7 +59,7 @@ def build_app(transcriber, llm) -> gr.Blocks:
 
 
 if __name__ == "__main__":
-    from sabha.asr import WhisperTranscriber
+    from sabha.asr import from_env
     from sabha.llm import GroqClient
 
-    build_app(WhisperTranscriber(), GroqClient()).launch()
+    build_app(from_env(), GroqClient()).launch()
