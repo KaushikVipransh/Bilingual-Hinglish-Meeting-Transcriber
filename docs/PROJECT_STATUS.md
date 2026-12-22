@@ -23,7 +23,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | 2. Data | 15 Dec – 31 Jan | **In progress.** MUCS blind test prepared on Kaggle (notebook 02, matches the local check); notebook 01 (train/test) done: 83.5 h training, 4.5 h validation, 5.2 h test. **The listening check failed: 13 of 50 training clips are bad**, so the sentence times were corrected (68.02 h training, 3.7 h validation). Second check: 3 of 30 random clips bad. HinglishMeet not started |
 | 3. Speech recognition (RQ1) | 11 Jan – 21 Feb | **In progress.** Metrics and baselines done (Whisper-large-v3 best, T-WER 24.3% on the blind test). One-hour training trials work (T-WER on 200 validation clips): Whisper-small 78.8% to 25.5%, whisper-large-v3-turbo 29.4% to 18.9%. **Whisper-small fully trained** (68 h, 3 passes, 4.2 GPU hours): T-WER **10.0%** on the same 200 clips (10.7% on sentences not in training). On the **blind test: T-WER 21.0%**, better than large-v3 (24.3%) by 3.4 points [1.6, 5.1], and 4 times faster. **whisper-large-v3-turbo fully trained** (68 h, 1 pass, 8.8 GPU hours): blind test **T-WER 18.8%**, the best model, 5.6 points better than large-v3 [4.0, 7.0] and 2.2 better than fine-tuned small [1.5, 2.8]. Still to do: other test sets (MUCS test, HinglishMeet) |
 | 4. Speakers and minutes (RQ2) | 1 Feb – 7 Mar | Not started |
-| 5. App and deployment | 15 Feb – 21 Mar | Not started (may be moved earlier, see Next steps) |
+| 5. App and deployment | 15 Feb – 21 Mar | **First deployment live** (moved earlier, 23 Dec): [huggingface.co/spaces/Vipranshkaushik/sabha](https://huggingface.co/spaces/Vipranshkaushik/sabha) on ZeroGPU with the fine-tuned turbo. Still to do: editing, export, speaker labels, long meetings |
 | 6. Sanskrit (RQ3) | 8 Mar – 4 Apr | Not started |
 | 7. Final evaluation | 5–25 Apr | Not started |
 | 8. Paper and demo | 26 Apr – 20 May | Not started |
@@ -39,7 +39,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 - 127 automatic tests (a few, with real Whisper models, only with `--runslow`); GitHub runs the fast ones on every push.
 - Tested on one real 2.3-minute English meeting clip: 96 s on an 8-core laptop CPU, minutes produced in Sanskrit.
 
-**Not yet:** speaker labels (everyone is `SPEAKER_00`), long meetings (transcripts over 20,000 characters are refused), export to PDF/DOCX, deployment.
+**Not yet:** speaker labels (everyone is `SPEAKER_00`), long meetings (transcripts over 20,000 characters are refused), export to PDF/DOCX.
 
 ## Setup for a new teammate
 
@@ -55,6 +55,8 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 |---|---|
 | `sabha/schema.py` | Shared types: `Segment`, `ActionItem`, `Minutes`; language codes `en, hinglish, hi, sa` |
 | `sabha/audio.py` | Load audio, convert to 16 kHz mono, validate (length, silence, format) |
+| `sabha/gpu.py` | Runs transcription on ZeroGPU (`spaces.GPU`) with a time request in proportion to the recording; logs GPU time used; does nothing elsewhere |
+| `space/`, `scripts/deploy_space.py` | The Space's card and requirements; `python scripts/deploy_space.py` publishes the app (needs `hf auth login`; sets the Groq key as a Space secret from the environment) |
 | `sabha/asr.py` | Whisper transcription with anti-hallucination settings; `Transcriber` interface; `from_env` gives the app's model (fine-tuned turbo by default) |
 | `sabha/llm.py` | Groq client: retries, rate limits, token settings |
 | `sabha/minutes.py` | Prompt, JSON parsing, validation, language-script check |
@@ -109,7 +111,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 ## Open decisions
 
 - **HinglishMeet test set:** recordings will come from **YouTube** (team's choice). Size settled (12 × 10 minutes, plus 2 for development). Still open: which videos, Creative Commons only or not. Recommended: release links and our annotations only, never the audio.
-- When to move deployment (Phase 5) earlier, to fix CPU slowness.
+- **Licence for our code** (the repo has none; the Space card names none). MIT or Apache-2.0 are usual for student projects; the team's choice.
 
 ## Team actions still open (from Phase 0)
 
@@ -158,3 +160,4 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | 22 Dec 2026 | 3 | whisper-large-v3-turbo fully trained (1 pass): validation T-WER 9.7%, **blind test 18.8%**, the best model |
 | 23 Dec 2026 | 3 | Fine-tuned turbo published on Hugging Face (CC BY-SA 4.0) with a model card; checked it gives the same transcripts on the laptop as on Kaggle |
 | 23 Dec 2026 | 3 | **App switched to the fine-tuned turbo** in Hindi mode; model and language settable by environment variables (127 tests) |
+| 23 Dec 2026 | 5 (early) | **Deployed to a ZeroGPU Space**; transcription on the GPU only, GPU time requested from a measurement (10-min recording: 78.4 s), Groq key as a Space secret (135 tests) |

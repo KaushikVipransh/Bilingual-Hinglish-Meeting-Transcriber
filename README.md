@@ -10,7 +10,9 @@ A web app that takes a meeting recording where people switch between Hindi and E
 
 The project also includes an exploratory research track on **Sanskrit**. Sanskrit is not used in everyday meetings, so we treat it as a **low-resource test case**: it is close to Hindi but has little speech data. We test speech recognition on spoken Sanskrit (lectures, talks, radio) and offer Sanskrit as an output language for the minutes.
 
-> **Status:** a recording goes in, a transcript and minutes come out. Speech recognition uses our [Whisper-large-v3-turbo fine-tuned on Hinglish](https://huggingface.co/Vipranshkaushik/whisper-large-v3-turbo-hinglish) (T-WER 18.8% on the MUCS 2021 blind test, against 24.3% for ready-made Whisper-large-v3). Speaker labels and deployment come in later phases.
+> **Try it:** <https://huggingface.co/spaces/Vipranshkaushik/sabha> (free GPU with a daily limit per visitor).
+>
+> **Status:** a recording goes in, a transcript and minutes come out. Speech recognition uses our [Whisper-large-v3-turbo fine-tuned on Hinglish](https://huggingface.co/Vipranshkaushik/whisper-large-v3-turbo-hinglish) (T-WER 18.8% on the MUCS 2021 blind test, against 24.3% for ready-made Whisper-large-v3). Speaker labels come in a later phase.
 
 ## Run it locally
 

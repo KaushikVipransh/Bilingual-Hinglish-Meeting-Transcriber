@@ -153,6 +153,8 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 
 **Fine-tuning [Fact]:** LoRA (rank 32, alpha 64) on the attention `q_proj` and `v_proj` layers of Whisper, learning rate 1e-3 with 500 warm-up steps, labels with timestamps, fp16, on the 47,622 corrected MUCS clips (68.02 h). Validation loss every 500 steps; the run saves a checkpoint and stops after 8 hours, and can be continued. After training the LoRA layers are merged into the model. Same decoding settings as the baselines.
 
+**Deployment [Fact]:** Gradio app on a Hugging Face ZeroGPU Space (half an NVIDIA RTX Pro 6000 Blackwell lent per request; free daily GPU quota per visitor: 2 minutes without an account, 5 with a free account). Only transcription runs on the GPU; it asks for 20 s + 0.15 s per second of audio. The model is loaded onto the GPU at start-up.
+
 **Planned [Plan]:** pyannote diarization with DER; splitting long transcripts; mBART baseline; bootstrap 95% confidence intervals over meetings; Sanskrit automatic checks.
 
 ## 7. Evaluation plan [Plan]
@@ -240,6 +242,7 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | O3 | Groq gpt-oss-120b, Sanskrit minutes, ~1,550 prompt tokens: default reasoning used 1,153 of 1,655 output tokens on reasoning; low effort used 149 of 385. A default-effort run once failed by hitting the output limit. | Practical note on reasoning models for non-Latin output |
 | O4 | Sanskrit minutes requested 6 times with the same transcript: Devanagari output 6/6. Technical terms (UI, authentication) stayed in English; occasional Hindi word ("पहले"). | RQ3 qualitative example |
 | O5 | Greeting-only clip: lists correctly empty, but summary invented a sentence about the agenda. | Faithfulness motivation (RQ2) |
+| O7 | Deployed Space, one 10.0-minute MUCS blind-test recording: transcription 78.4 s on the GPU (about 0.13 s per second of audio), 101–111 s end to end including Groq minutes. n = 1; repeat on meetings. | Sets the GPU time request and the length limits |
 | O6 | Whisper-small on 16 blind test clips: plain greedy decoding fell into repetition loops, WER 196%; with safeguards 86%. One clip still produced text in Lao script. Far too few clips for a result. | Justifies decoding settings |
 
 ## 9. Limitations to state
@@ -296,3 +299,4 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | 21 Dec 2026 | 3 | **Fine-tuned Whisper-small on the blind test: T-WER 21.0%, 3.4 points better than large-v3 (paired [-5.1, -1.6])** |
 | 22 Dec 2026 | 3 | Turbo fully trained (1 epoch); **fine-tuned turbo on the blind test: T-WER 18.8%, 5.6 points better than large-v3 and 2.2 better than fine-tuned small** |
 | 23 Dec 2026 | 3 | Model release (Hugging Face, CC BY-SA 4.0); references for LoRA and the licence question; the app now uses the fine-tuned turbo |
+| 23 Dec 2026 | 5 (early) | Deployment on ZeroGPU; observation O7 (GPU time per audio minute) |
