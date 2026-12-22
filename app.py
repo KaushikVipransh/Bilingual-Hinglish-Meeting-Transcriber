@@ -63,6 +63,9 @@ if __name__ == "__main__":
     from sabha.gpu import GPUTranscriber, zero_gpu
     from sabha.llm import GroqClient
 
+    import logging
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     transcriber, gpu = from_env(), zero_gpu()
     if gpu:  # on a ZeroGPU Space: load the model onto the GPU once, at start-up, as ZeroGPU requires
         transcriber.device = "cuda"

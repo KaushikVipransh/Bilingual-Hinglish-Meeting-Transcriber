@@ -40,3 +40,12 @@ def test_on_zerogpu_transcription_runs_inside_the_gpu_decorator_with_its_time_es
     result = GPUTranscriber(Echo(), gpu=fake_gpu).transcribe(seconds_of_audio(60))
     assert result == ["segments", 60.0]
     assert calls == [gpu_seconds(seconds_of_audio(60))]
+
+
+def test_each_transcription_logs_audio_length_gpu_time_used_and_time_asked_for(caplog):
+    import logging
+
+    caplog.set_level(logging.INFO, logger="sabha.gpu")
+    GPUTranscriber(Echo(), gpu=None).transcribe(seconds_of_audio(60))
+    message = caplog.records[-1].getMessage()
+    assert "60 s of audio" in message and "asked for" in message and f"{gpu_seconds(seconds_of_audio(60))} s" in message
