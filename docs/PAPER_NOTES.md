@@ -242,8 +242,8 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | O3 | Groq gpt-oss-120b, Sanskrit minutes, ~1,550 prompt tokens: default reasoning used 1,153 of 1,655 output tokens on reasoning; low effort used 149 of 385. A default-effort run once failed by hitting the output limit. | Practical note on reasoning models for non-Latin output |
 | O4 | Sanskrit minutes requested 6 times with the same transcript: Devanagari output 6/6. Technical terms (UI, authentication) stayed in English; occasional Hindi word ("पहले"). | RQ3 qualitative example |
 | O5 | Greeting-only clip: lists correctly empty, but summary invented a sentence about the agenda. | Faithfulness motivation (RQ2) |
-| O7 | Deployed Space, one 10.0-minute MUCS blind-test recording: transcription 78.4 s on the GPU (about 0.13 s per second of audio), 101–111 s end to end including Groq minutes. n = 1; repeat on meetings. | Sets the GPU time request and the length limits |
 | O6 | Whisper-small on 16 blind test clips: plain greedy decoding fell into repetition loops, WER 196%; with safeguards 86%. One clip still produced text in Lao script. Far too few clips for a result. | Justifies decoding settings |
+| O7 | Deployed Space, one 10.0-minute MUCS blind-test recording: transcription 78.4 s on the GPU (about 0.13 s per second of audio), 101–111 s end to end including Groq minutes. n = 1; repeat on meetings. | Sets the GPU time request and the length limits |
 
 ## 9. Limitations to state
 
