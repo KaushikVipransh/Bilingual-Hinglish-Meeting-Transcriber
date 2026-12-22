@@ -49,3 +49,8 @@ def test_each_transcription_logs_audio_length_gpu_time_used_and_time_asked_for(c
     GPUTranscriber(Echo(), gpu=None).transcribe(seconds_of_audio(60))
     message = caplog.records[-1].getMessage()
     assert "60 s of audio" in message and "asked for" in message and f"{gpu_seconds(seconds_of_audio(60))} s" in message
+
+
+def test_time_asked_for_leaves_a_margin_over_the_time_measured_on_the_space():
+    # 23 Dec 2026: a 10-minute Hinglish recording took 78.4 s on the ZeroGPU Space.
+    assert gpu_seconds(seconds_of_audio(600)) >= 1.3 * 78.4

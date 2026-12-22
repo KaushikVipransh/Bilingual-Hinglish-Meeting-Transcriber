@@ -14,8 +14,10 @@ from .audio import Audio
 log = logging.getLogger(__name__)
 
 BASE_GPU_SECONDS = 20
-GPU_SECONDS_PER_AUDIO_SECOND = 0.1  # estimate; to be measured on the Space
-MAX_GPU_SECONDS = 240
+# Measured on the Space (23 Dec 2026): 10 minutes of Hinglish took 78.4 s, about 0.13 s per second.
+# ZeroGPU stops a function that runs past the time it asked for, so ask for some more.
+GPU_SECONDS_PER_AUDIO_SECOND = 0.15
+MAX_GPU_SECONDS = 300  # a free account's whole daily quota
 
 
 def gpu_seconds(audio: Audio) -> int:
