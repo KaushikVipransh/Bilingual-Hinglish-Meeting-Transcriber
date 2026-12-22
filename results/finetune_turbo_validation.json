@@ -1,0 +1,72 @@
+{
+ "model": "openai/whisper-large-v3-turbo + LoRA (r=32, alpha=64, q_proj/v_proj, lr 1e-3)",
+ "kaggle_run": "vipranshkaushik/sabha-07-finetune-turbo-full v1",
+ "training_hours": 68.02,
+ "training_clips": 47622,
+ "options": {
+  "num_train_epochs": 1,
+  "warmup_steps": 500,
+  "eval_steps": 1000,
+  "save_steps": 500,
+  "logging_steps": 50
+ },
+ "batch": "8 x 2 accumulation, gradient checkpointing",
+ "train_minutes": 529.0,
+ "gpu_gb": 7.4,
+ "steps": 2977,
+ "validation_loss": [
+  [
+   1000,
+   0.2127
+  ],
+  [
+   2000,
+   0.1663
+  ],
+  [
+   2977,
+   0.1269
+  ]
+ ],
+ "validation_200_clips": {
+  "utterances": 200,
+  "recordings": 26,
+  "wer": {
+   "rate": 0.11969111969111969,
+   "errors": 279,
+   "reference_length": 2331,
+   "ci95": [
+    0.09908494240232206,
+    0.14492783406768153
+   ]
+  },
+  "cer": {
+   "rate": 0.08573655494933749,
+   "errors": 990,
+   "reference_length": 11547,
+   "ci95": [
+    0.0664456706992455,
+    0.1073589749363839
+   ]
+  },
+  "t_wer": {
+   "rate": 0.09652509652509653,
+   "errors": 225,
+   "reference_length": 2331,
+   "ci95": [
+    0.0798193649136403,
+    0.11528635486892284
+   ]
+  }
+ },
+ "validation_unseen_149_clips": {
+  "wer": 0.128,
+  "cer": 0.097,
+  "t_wer": 0.1,
+  "t_wer_ci95": [
+   0.08,
+   0.121
+  ]
+ },
+ "blind_test": "not used"
+}

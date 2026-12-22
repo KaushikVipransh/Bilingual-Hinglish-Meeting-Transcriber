@@ -2,7 +2,7 @@
 
 **Read this first** if you are joining the project or starting a new Claude session. It records what has been built, what was decided and why, and what comes next. The paper-facing companion is [PAPER_NOTES.md](PAPER_NOTES.md). Both are updated together at the end of every phase.
 
-**Last updated:** 21 Dec 2026 · **Current phase:** Phase 2 (our own meetings still to collect) and Phase 3 (baselines)
+**Last updated:** 22 Dec 2026 · **Current phase:** Phase 2 (our own meetings still to collect) and Phase 3 (baselines)
 
 ## The project in one paragraph
 
@@ -21,7 +21,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | 0. Setup | 11–20 Dec | **Code done.** Team tasks still open (see below) |
 | 1. Basic working version | 21 Dec – 10 Jan | **Done 13 Dec** |
 | 2. Data | 15 Dec – 31 Jan | **In progress.** MUCS blind test prepared on Kaggle (notebook 02, matches the local check); notebook 01 (train/test) done: 83.5 h training, 4.5 h validation, 5.2 h test. **The listening check failed: 13 of 50 training clips are bad**, so the sentence times were corrected (68.02 h training, 3.7 h validation). Second check: 3 of 30 random clips bad. HinglishMeet not started |
-| 3. Speech recognition (RQ1) | 11 Jan – 21 Feb | **In progress.** Metrics and baselines done (Whisper-large-v3 best, T-WER 24.3% on the blind test). One-hour training trials work (T-WER on 200 validation clips): Whisper-small 78.8% to 25.5%, whisper-large-v3-turbo 29.4% to 18.9%. **Whisper-small fully trained** (68 h, 3 passes, 4.2 GPU hours): T-WER **10.0%** on the same 200 clips (10.7% on sentences not in training). On the **blind test: T-WER 21.0%**, better than large-v3 (24.3%) by 3.4 points [1.6, 5.1], and 4 times faster. Turbo full training still to do |
+| 3. Speech recognition (RQ1) | 11 Jan – 21 Feb | **In progress.** Metrics and baselines done (Whisper-large-v3 best, T-WER 24.3% on the blind test). One-hour training trials work (T-WER on 200 validation clips): Whisper-small 78.8% to 25.5%, whisper-large-v3-turbo 29.4% to 18.9%. **Whisper-small fully trained** (68 h, 3 passes, 4.2 GPU hours): T-WER **10.0%** on the same 200 clips (10.7% on sentences not in training). On the **blind test: T-WER 21.0%**, better than large-v3 (24.3%) by 3.4 points [1.6, 5.1], and 4 times faster. **whisper-large-v3-turbo fully trained** (68 h, 1 pass, 8.8 GPU hours): blind test **T-WER 18.8%**, the best model, 5.6 points better than large-v3 [4.0, 7.0] and 2.2 better than fine-tuned small [1.5, 2.8]. Still to do: other test sets (MUCS test, HinglishMeet) |
 | 4. Speakers and minutes (RQ2) | 1 Feb – 7 Mar | Not started |
 | 5. App and deployment | 15 Feb – 21 Mar | Not started (may be moved earlier, see Next steps) |
 | 6. Sanskrit (RQ3) | 8 Mar – 4 Apr | Not started |
@@ -39,7 +39,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 - 122 automatic tests (a few, with the real Whisper model, only with `--runslow`); GitHub runs the fast ones on every push.
 - Tested on one real 2.3-minute English meeting clip: 96 s on an 8-core laptop CPU, minutes produced in Sanskrit.
 
-**Not yet:** speaker labels (everyone is `SPEAKER_00`), a fine-tuned model inside the app (fine-tuned Whisper-small beats large-v3 on the blind test but is not wired in yet), long meetings (transcripts over 20,000 characters are refused), export to PDF/DOCX, deployment.
+**Not yet:** speaker labels (everyone is `SPEAKER_00`), a fine-tuned model inside the app (fine-tuned turbo is the best on the blind test but is not wired in yet), long meetings (transcripts over 20,000 characters are refused), export to PDF/DOCX, deployment.
 
 ## Setup for a new teammate
 
@@ -91,7 +91,8 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | **MUCS blind test is the main RQ1 test set**; the regular test is secondary | The authors report 33.9% of regular test sentences also occur in training, against 2.1% for the blind test; blind timings were corrected by hand | — |
 | All speech models are tested with the **same safeguards as the app** (temperature fallback), language set to Hindi | Plain greedy decoding let Whisper-small repeat words endlessly, which would make the baseline look unfairly bad | — |
 | **Correct the MUCS training times before fine-tuning** | 13 of 50 clips failed the listening check; 99% of the given times are whole seconds, so clips cut words. The MUCS authors also re-aligned and improved | — |
-| **Fine-tune Whisper-small and whisper-large-v3-turbo** | Small shows the effect of training clearly; turbo has the better chance of beating large-v3 and being used in the app. Small done 21 Dec | GPU quota is too small for turbo |
+| **Fine-tune Whisper-small and whisper-large-v3-turbo** | Small shows the effect of training clearly; turbo has the better chance of beating large-v3 and being used in the app. Small done 21 Dec (3 passes), turbo 22 Dec (1 pass, all the quota allowed) | — |
+| **Fine-tuned turbo is the model for the app** (proposed) | Best on the blind test (18.8% T-WER); 3.9 GB and 30 minutes for 6.24 h of audio on a T4 | Fine-tuned small if hosting turns out too slow |
 | **Training stops itself after `MAX_HOURS` (8) and saves a checkpoint**; a new run with the old one as input continues | Kaggle ends sessions after a fixed time; losing a 9-hour turbo run would cost a third of the weekly quota | — |
 | Two scorers: ours for our tables, the authors' `compute_wer.py` for comparing with published numbers | Theirs keeps punctuation and skips empty references; ours does neither | — |
 | Paper built around **how ASR errors affect minutes**; main metric action-item F1 | Better WER alone is a weak paper. General summary scores may hide the damage | Pilot shows action items cannot be matched reliably |
@@ -129,9 +130,9 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 
 ## Next steps
 
-1. **Phase 3:** with the lead's go-ahead, turbo full training (1 pass, about 9–10 h; about 16 GPU hours left until 26 Dec), then its blind test (fine-tuned small: 21.0% T-WER).
+1. **Phase 3:** put the fine-tuned turbo into the app (decide where to host the weights; see the CC BY-SA question). About 6 GPU hours left until 26 Dec.
 2. **HinglishMeet:** pick the 2 development meetings and time how long correcting them takes.
-3. **Phase 3:** choose the model for the deployed app from the blind-test scores (fine-tuned small, fine-tuned turbo or large-v3).
+3. **Phase 3:** score the fine-tuned models on HinglishMeet development meetings once they exist.
 4. Optionally move a first ZeroGPU deployment forward (needs a Space created and a one-time Hugging Face login on the laptop).
 
 ## How we work
@@ -154,3 +155,4 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | 19 Dec 2026 | Planning | Main question and metric agreed; HinglishMeet size set; architecture diagram; first literature search; notebook 02 run on Kaggle |
 | 20 Dec 2026 | 2–3 | Full MUCS prepared; baselines scored on the blind test; listening check failed (13/50); forced alignment and training code written; training times corrected and checked twice by ear; fine-tuning notebook; one-hour trials of Whisper-small and turbo (122 tests) |
 | 21 Dec 2026 | 3 | Training stops cleanly at a time limit and continues from a checkpoint (123 tests); Whisper-small fully trained on 68 h: validation T-WER 10.0%; blind test T-WER 21.0% (large-v3 24.3%); notebook 03 scores fine-tuned models |
+| 22 Dec 2026 | 3 | whisper-large-v3-turbo fully trained (1 pass): validation T-WER 9.7%, **blind test 18.8%**, the best model |

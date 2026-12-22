@@ -2,7 +2,7 @@
 
 Material for writing the research paper. Engineering status lives in [PROJECT_STATUS.md](PROJECT_STATUS.md); both files are updated together at the end of every phase.
 
-**Last updated:** 21 Dec 2026, during Phases 2 and 3
+**Last updated:** 22 Dec 2026, during Phases 2 and 3
 
 **How to read this file:** each item is marked by how firm it is.
 - **[Fact]** checked against a source or our code.
@@ -181,19 +181,23 @@ Test meetings are never used for training or prompt tuning; models and prompts a
 
 - T-WER difference to large-v3, paired over recordings: Whisper-small +53.0 to +66.7 points, IndicWhisper +22.3 to +35.7.
 
-**Fine-tuned Whisper-small on the full MUCS blind test [Result]** (21 Dec 2026; same 4,034 clips, decoding settings and scoring as the table above; code 00f3aa6; model from Section 7b's full fine-tuning, chosen before the blind test was run; raw scores in `results/finetune_small_mucs_blind.json`).
+**Fine-tuned models on the full MUCS blind test [Result]** (21 Dec 2026; same 4,034 clips, decoding settings and scoring as the table above; code 00f3aa6; model from Section 7b's full fine-tuning, chosen before the blind test was run; raw scores in `results/finetune_small_mucs_blind.json` and `results/finetune_turbo_mucs_blind.json`; turbo run 22 Dec, code 629d153).
 
 | Model | WER % | CER % | T-WER % | Minutes |
 |---|---|---|---|---|
 | Whisper-small, ready-made | 86.5 [79.3, 95.2] | 71.6 [64.7, 80.1] | 83.6 [76.2, 92.5] | 143 |
 | Whisper-large-v3, ready-made | 31.8 [29.3, 34.4] | 26.0 [23.6, 28.6] | 24.3 [22.1, 26.8] | 67 |
-| **Whisper-small, fine-tuned (68 h)** | **23.7** [20.7, 27.1] | **18.7** [15.8, 21.9] | **21.0** [18.1, 24.3] | 16 |
+| Whisper-small, fine-tuned (68 h, 3 epochs) | 23.7 [20.7, 27.1] | 18.7 [15.8, 21.9] | 21.0 [18.1, 24.3] | 16 |
+| **whisper-large-v3-turbo, fine-tuned (68 h, 1 epoch)** | **21.1** [18.3, 24.3] | **16.2** [13.5, 19.4] | **18.8** [16.0, 22.0] | 30 |
 
 - Fine-tuning cut Whisper-small's T-WER from 83.6% to 21.0% (a 75% relative reduction).
 - Fine-tuned small minus large-v3, paired over recordings (2,000 resamples, seed 13): **-3.4 T-WER points [-5.1, -1.6]**; better on 29 of 35 recordings.
 - Without the 177 clips whose sentence also occurs in training (3,857 clips, all 35 recordings): 21.3% vs 24.4%, difference -3.1 [-4.8, -1.3], better on 27 of 35. Repeated sentences do not explain the gain.
 - Fine-tuned small is about 4 times faster than large-v3 on a T4 (16 vs 67 minutes) and uses 3.3 GB. One clip has no output; one has far too much text (ready-made small: 119 and 138).
 - Gap to validation (10.0%): the blind recordings are less like the training tutorials; the blind test stays the paper's figure.
+- **Fine-tuned turbo is the best model.** Paired T-WER differences over recordings: vs large-v3 **-5.6 points [-7.0, -4.0]**, better on 32 of 35 recordings; vs fine-tuned small **-2.2 [-2.8, -1.5]**, better on 30 of 35. Relative to large-v3: 23% fewer T-WER errors.
+- Without the 177 repeated sentences: turbo 19.1%, vs large-v3 -5.3 [-6.7, -3.7], vs fine-tuned small -2.2 [-2.8, -1.5].
+- On validation the two fine-tuned models were level (10.0 vs 9.7); only the blind test separates them. Turbo: no empty outputs, one far too long; 3.9 GB, 30 minutes for the 6.24 h test on a T4.
 - Whisper-small: 138 clips with far too much text cause 20% of its T-WER errors; 119 clips have no output; 49 contain a third script.
 - IndicWhisper writes 15% more words than the reference, often fluent sentences that were not said. Checked on 200 clips that this is not our decoding: T-WER 47.9 (as in the full test), 45.1 (no timestamps), 46.2 (no timestamps, plain greedy).
 - Removing timestamps does not help the others on the same 200 clips: small 71.0 to 80.0, large-v3 21.1 to 21.9.
@@ -222,6 +226,7 @@ Test meetings are never used for training or prompt tuning; models and prompts a
 
 - Repeated sentences explain little: on the 149 unseen-sentence clips, T-WER is 10.7 (all 200: 10.0). For the trials on the same 149 clips: small 24.2, turbo 18.1.
 - Validation loss fell at every check after step 2,000 and was still falling at the end (0.318 at step 500, 0.193 at 4,000, 0.128 at 8,931), so more data or epochs may still help.
+- **whisper-large-v3-turbo, full fine-tuning** (22 Dec 2026): same data and settings, but **1 epoch** (2,977 steps; 3 epochs would need about 27 GPU hours) and validation loss every 1,000 steps; 529 minutes on one T4 (7.78 minutes per audio-hour per epoch, 7.4 GB). Same 200 validation clips: WER 12.0 [9.9, 14.5], CER 8.6, **T-WER 9.7 [8.0, 11.5]**; on the 149 unseen-sentence clips 12.8 / 9.7 / 10.0. Validation loss 0.213, 0.166, 0.127 at steps 1,000, 2,000, 2,977: still falling. Details in `results/finetune_turbo_validation.json`.
 - Fully trained small (10.0) beats the turbo one-hour trial (18.9) on validation. Validation recordings are tutorials like the training data, so this is in-domain; **the blind test is the figure for the paper**.
 
 ## 8. Observations so far (not results)
@@ -241,6 +246,7 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 
 - HinglishMeet is small (2 hours), so only large differences will be detectable; it is sourced from YouTube, not private meetings; not released as audio.
 - MUCS is lecture speech, not meetings.
+- The fine-tuned models had different budgets (small 3 epochs, turbo 1 epoch, set by the free GPU quota); their comparison is of what was affordable, not of equal training.
 - Validation scores of the fine-tuned models are on 200 clips from 26 recordings of the same kind as the training data; they are in-domain and only guide choices.
 - The regular MUCS test shares 33.9% of its sentences with training, so fine-tuned scores on it are optimistic; the blind test is the main figure.
 - T-WER only forgives words in the mapping file.
@@ -284,3 +290,4 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | 20 Dec 2026 | 3 | One-hour fine-tuning trials of Whisper-small and whisper-large-v3-turbo; repeated-sentence check |
 | 21 Dec 2026 | 3 | Fine-tuning method; Whisper-small fully trained: validation T-WER 10.0% (10.7% on unseen sentences) |
 | 21 Dec 2026 | 3 | **Fine-tuned Whisper-small on the blind test: T-WER 21.0%, 3.4 points better than large-v3 (paired [-5.1, -1.6])** |
+| 22 Dec 2026 | 3 | Turbo fully trained (1 epoch); **fine-tuned turbo on the blind test: T-WER 18.8%, 5.6 points better than large-v3 and 2.2 better than fine-tuned small** |
