@@ -1,0 +1,10 @@
+numpy
+pydantic>=2
+av
+soundfile
+scipy
+httpx
+torch==2.13.0
+transformers==5.27.1
+accelerate
+spaces

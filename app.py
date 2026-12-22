@@ -60,6 +60,11 @@ def build_app(transcriber, llm) -> gr.Blocks:
 
 if __name__ == "__main__":
     from sabha.asr import from_env
+    from sabha.gpu import GPUTranscriber, zero_gpu
     from sabha.llm import GroqClient
 
-    build_app(from_env(), GroqClient()).launch()
+    transcriber, gpu = from_env(), zero_gpu()
+    if gpu:  # on a ZeroGPU Space: load the model onto the GPU once, at start-up, as ZeroGPU requires
+        transcriber.device = "cuda"
+        transcriber.load()
+    build_app(GPUTranscriber(transcriber, gpu), GroqClient()).launch()

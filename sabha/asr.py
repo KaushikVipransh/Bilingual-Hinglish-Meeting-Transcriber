@@ -58,7 +58,7 @@ class WhisperTranscriber:
         self.language = language
         self._pipe = None
 
-    def _load(self):
+    def load(self):
         import torch
         from transformers import pipeline
 
@@ -72,7 +72,7 @@ class WhisperTranscriber:
 
     def transcribe(self, audio: Audio) -> list[Segment]:
         if self._pipe is None:
-            self._load()
+            self.load()
         generate_kwargs = {"task": "transcribe", **SAFEGUARDS}
         if self.language:
             generate_kwargs["language"] = self.language
