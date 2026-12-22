@@ -2,7 +2,7 @@
 
 **Read this first** if you are joining the project or starting a new Claude session. It records what has been built, what was decided and why, and what comes next. The paper-facing companion is [PAPER_NOTES.md](PAPER_NOTES.md). Both are updated together at the end of every phase.
 
-**Last updated:** 22 Dec 2026 · **Current phase:** Phase 2 (our own meetings still to collect) and Phase 3 (baselines)
+**Last updated:** 23 Dec 2026 · **Current phase:** Phase 2 (our own meetings still to collect) and Phase 3 (baselines)
 
 ## The project in one paragraph
 
@@ -92,7 +92,8 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | All speech models are tested with the **same safeguards as the app** (temperature fallback), language set to Hindi | Plain greedy decoding let Whisper-small repeat words endlessly, which would make the baseline look unfairly bad | — |
 | **Correct the MUCS training times before fine-tuning** | 13 of 50 clips failed the listening check; 99% of the given times are whole seconds, so clips cut words. The MUCS authors also re-aligned and improved | — |
 | **Fine-tune Whisper-small and whisper-large-v3-turbo** | Small shows the effect of training clearly; turbo has the better chance of beating large-v3 and being used in the app. Small done 21 Dec (3 passes), turbo 22 Dec (1 pass, all the quota allowed) | — |
-| **Fine-tuned turbo is the model for the app** (proposed) | Best on the blind test (18.8% T-WER); 3.9 GB and 30 minutes for 6.24 h of audio on a T4 | Fine-tuned small if hosting turns out too slow |
+| **Fine-tuned turbo is the model for the app** | Best on the blind test (18.8% T-WER); 3.9 GB and 30 minutes for 6.24 h of audio on a T4 | Fine-tuned small if hosting turns out too slow |
+| **Fine-tuned turbo published publicly on Hugging Face under CC BY-SA 4.0** (23 Dec, lead's choice): [Vipranshkaushik/whisper-large-v3-turbo-hinglish](https://huggingface.co/Vipranshkaushik/whisper-large-v3-turbo-hinglish) | MUCS is CC BY-SA 4.0; whether trained weights must share its licence is unsettled, so we follow the strictest reading (Creative Commons' own guidance). The base model is MIT, so this is allowed. Public weights let others check the results and keep the app simple | Private repo with a token in the Space; adapter only; ready-made large-v3 in the app |
 | **Training stops itself after `MAX_HOURS` (8) and saves a checkpoint**; a new run with the old one as input continues | Kaggle ends sessions after a fixed time; losing a 9-hour turbo run would cost a third of the weekly quota | — |
 | Two scorers: ours for our tables, the authors' `compute_wer.py` for comparing with published numbers | Theirs keeps punctuation and skips empty references; ours does neither | — |
 | Paper built around **how ASR errors affect minutes**; main metric action-item F1 | Better WER alone is a weak paper. General summary scores may hide the damage | Pilot shows action items cannot be matched reliably |
@@ -109,7 +110,6 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 
 - **HinglishMeet test set:** recordings will come from **YouTube** (team's choice). Size settled (12 × 10 minutes, plus 2 for development). Still open: which videos, Creative Commons only or not. Recommended: release links and our annotations only, never the audio.
 - When to move deployment (Phase 5) earlier, to fix CPU slowness.
-- What CC BY-SA 4.0 (MUCS) means for releasing fine-tuned weights.
 
 ## Team actions still open (from Phase 0)
 
@@ -130,7 +130,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 
 ## Next steps
 
-1. **Phase 3:** put the fine-tuned turbo into the app (decide where to host the weights; see the CC BY-SA question). About 6 GPU hours left until 26 Dec.
+1. **Phase 3:** put the fine-tuned turbo (now on Hugging Face) into the app. About 6 GPU hours left until 26 Dec.
 2. **HinglishMeet:** pick the 2 development meetings and time how long correcting them takes.
 3. **Phase 3:** score the fine-tuned models on HinglishMeet development meetings once they exist.
 4. Optionally move a first ZeroGPU deployment forward (needs a Space created and a one-time Hugging Face login on the laptop).
@@ -156,3 +156,4 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | 20 Dec 2026 | 2–3 | Full MUCS prepared; baselines scored on the blind test; listening check failed (13/50); forced alignment and training code written; training times corrected and checked twice by ear; fine-tuning notebook; one-hour trials of Whisper-small and turbo (122 tests) |
 | 21 Dec 2026 | 3 | Training stops cleanly at a time limit and continues from a checkpoint (123 tests); Whisper-small fully trained on 68 h: validation T-WER 10.0%; blind test T-WER 21.0% (large-v3 24.3%); notebook 03 scores fine-tuned models |
 | 22 Dec 2026 | 3 | whisper-large-v3-turbo fully trained (1 pass): validation T-WER 9.7%, **blind test 18.8%**, the best model |
+| 23 Dec 2026 | 3 | Fine-tuned turbo published on Hugging Face (CC BY-SA 4.0) with a model card; checked it gives the same transcripts on the laptop as on Kaggle |

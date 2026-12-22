@@ -2,7 +2,7 @@
 
 Material for writing the research paper. Engineering status lives in [PROJECT_STATUS.md](PROJECT_STATUS.md); both files are updated together at the end of every phase.
 
-**Last updated:** 22 Dec 2026, during Phases 2 and 3
+**Last updated:** 23 Dec 2026, during Phases 2 and 3
 
 **How to read this file:** each item is marked by how firm it is.
 - **[Fact]** checked against a source or our code.
@@ -246,6 +246,7 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 
 - HinglishMeet is small (2 hours), so only large differences will be detectable; it is sourced from YouTube, not private meetings; not released as audio.
 - MUCS is lecture speech, not meetings.
+- **Release [Fact]:** the fine-tuned turbo is public under CC BY-SA 4.0, because the training data is CC BY-SA 4.0 and the law on trained weights is unsettled; state this in the paper.
 - The fine-tuned models had different budgets (small 3 epochs, turbo 1 epoch, set by the free GPU quota); their comparison is of what was affordable, not of equal training.
 - Validation scores of the fine-tuned models are on 200 clips from 26 recordings of the same kind as the training data; they are in-domain and only guide choices.
 - The regular MUCS test shares 33.9% of its sentences with training, so fine-tuned scores on it are optimistic; the blind test is the main figure.
@@ -274,6 +275,9 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 16. Havare et al., Lost in Transcription, arXiv 2601.15339.
 17. CS-Sum, arXiv 2505.13559.
 18. Sadhukhan & Punyeshwarananda, Sanskrit ASR with transfer learning, arXiv 2501.10024.
+19. Hu et al., LoRA: Low-Rank Adaptation of Large Language Models, ICLR 2022.
+20. Creative Commons, Using CC-licensed works for AI training (guidance). Szkalej & Senftleben, Share Alike and ML, JIPITEC 2024.
+21. Our model: https://huggingface.co/Vipranshkaushik/whisper-large-v3-turbo-hinglish (CC BY-SA 4.0).
 
 ## Update log
 
@@ -291,3 +295,4 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | 21 Dec 2026 | 3 | Fine-tuning method; Whisper-small fully trained: validation T-WER 10.0% (10.7% on unseen sentences) |
 | 21 Dec 2026 | 3 | **Fine-tuned Whisper-small on the blind test: T-WER 21.0%, 3.4 points better than large-v3 (paired [-5.1, -1.6])** |
 | 22 Dec 2026 | 3 | Turbo fully trained (1 epoch); **fine-tuned turbo on the blind test: T-WER 18.8%, 5.6 points better than large-v3 and 2.2 better than fine-tuned small** |
+| 23 Dec 2026 | 3 | Model release (Hugging Face, CC BY-SA 4.0); references for LoRA and the licence question |
