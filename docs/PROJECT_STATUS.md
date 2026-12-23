@@ -138,7 +138,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 
 - `.m4a`/`.webm` files are fully decoded before the length check.
 - Groq HTTP connection never explicitly closed.
-- Sanskrit minutes: 1 of 9 runs on 23 Dec failed with "could not be read" (not reproduced; the user is asked to try again). Groq's free tier answered many calls with rate-limit errors; the retries handled them, but long meetings take 1–2 minutes for minutes.
+- Sanskrit minutes: 1 of 10 runs on 23 Dec failed with "could not be read" (not reproduced; the user is asked to try again). Groq's free tier answered many calls with rate-limit errors; the retries handled them, but long meetings take 1–2 minutes for minutes.
 - **Long Hinglish minutes kept English decisions and tasks** from the English pieces; only the summary was in Hinglish. No check exists for Roman Hinglish.
 - Open questions sometimes quote line numbers ("line 30"), which mean nothing to a reader.
 - **Free GPU quota limits recording length on the Space:** ZeroGPU multiplies the time asked for by 1.5. A 30-minute recording asks for 200 s, which counts as 300 s, all of a free account's 5 daily minutes; a visitor without an account (2 minutes) can do about 6 minutes of audio.
@@ -180,5 +180,5 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | 23 Dec 2026 | 4 (early) | Clips under 0.5 s dropped, clip batching shared with the blind-test scoring (5 times faster); **speakers deployed on the Space** |
 | 23 Dec 2026 | 4 (early) | Minutes for long meetings (split, summarise in English, merge), action items without a real line dropped, times shown, per-field script check, string line ids accepted; action-item matching rules written (154 tests) |
 | 23 Dec 2026 | 4 (early) | English check on a 30-minute GitLab meeting (notebook 12, Kaggle T4): 7 speakers, 0.166 s per audio second; minutes in four languages; found the GPU request bug (fixed: at most 200 s) and that long Sanskrit minutes drift into Hindi (155 tests) |
-| 23 Dec 2026 | 4 (early) | **Sanskrit minutes no longer come out in Hindi:** Sanskrit rule in the prompts, Hindi-word check with one retry (160 tests); 8 of 9 runs on Groq real Sanskrit, 1 unreadable |
+| 23 Dec 2026 | 4 (early) | **Sanskrit minutes no longer come out in Hindi:** Sanskrit rule in the prompts, Hindi-word check with one retry (160 tests); 9 of 10 runs on Groq real Sanskrit, 1 unreadable |
 | 23 Dec 2026 | 5 (early) | **Deployed to a ZeroGPU Space**; transcription on the GPU only, GPU time requested from a measurement (10-min recording: 78.4 s), Groq key as a Space secret (135 tests) |
