@@ -113,3 +113,25 @@ def test_real_fine_tuned_model_keeps_english_words_in_roman_script():
 
     text = " ".join(s.text for s in from_env({}).transcribe(load_audio(FIXTURES / "hello.wav")))
     assert "meeting" in text.lower()
+
+
+class BatchPipe:
+    def __init__(self):
+        self.inputs, self.kwargs = None, None
+
+    def __call__(self, inputs, **kwargs):
+        self.inputs, self.kwargs = inputs, kwargs
+        return [{"text": f" clip {i} "} for i in range(len(inputs))]
+
+
+def test_short_clips_are_transcribed_in_batches_the_way_the_model_was_tested():
+    import numpy as np
+
+    t = from_env({})
+    t._pipe = BatchPipe()
+    texts = t.transcribe_clips([np.zeros(16000, dtype=np.float32), np.zeros(8000, dtype=np.float32)])
+    assert texts == ["clip 0", "clip 1"]
+    assert t._pipe.kwargs["batch_size"] >= 2
+    gen = t._pipe.kwargs["generate_kwargs"]
+    assert gen["language"] == "hi" and gen["temperature"][0] == 0.0
+    assert t._pipe.inputs[0]["sampling_rate"] == 16000

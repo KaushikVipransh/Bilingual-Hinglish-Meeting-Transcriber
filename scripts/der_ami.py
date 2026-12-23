@@ -70,3 +70,19 @@ for name in ("full", "exclusive"):
           f"false alarm {100*s['false alarm']:.1f}  confusion {100*s['confusion']:.1f}")
 print(f"{hours:.2f} h of audio in {seconds/60:.1f} GPU minutes ({seconds/hours:.0f} s per hour)")
 json.dump({"summary": summary, "meetings": rows}, open(OUT / "der_ami.json", "w"), indent=1)
+
+
+# The app's path on real meeting audio: speaker turns first, then each turn transcribed as a clip.
+from sabha.asr import from_env
+from sabha.audio import Audio
+from sabha.diarize import SpeakerTranscriber
+
+asr = from_env({}); asr.device = "cuda"; asr.load()
+demo = Audio(load_audio(DATA / f"{meetings[0]}.wav", max_seconds=4 * 3600).samples[: 16000 * 300])
+start = time.time(); segments = SpeakerTranscriber(diarizer, asr).transcribe(demo); took = time.time() - start
+print(f"\n{meetings[0]}, first {demo.duration:.0f} s: {len(segments)} segments, {len({s.speaker for s in segments})} speakers, "
+      f"{took:.1f} s on the GPU ({took / demo.duration:.3f} s per second of audio)")
+for s in segments[:25]:
+    print(f"  {s.start:6.1f} {s.end:6.1f} {s.speaker}  {s.text[:100]}")
+json.dump({"meeting": meetings[0], "seconds": demo.duration, "gpu_seconds": took, "segments": [s.model_dump() for s in segments]},
+          open(OUT / "demo_transcript.json", "w"), indent=1, ensure_ascii=False)

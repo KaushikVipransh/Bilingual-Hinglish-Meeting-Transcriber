@@ -1,9 +1,16 @@
-"""Who spoke when: speaker turns from a diarization model, matched to the transcript."""
+"""Who spoke when: find the speaker turns first, then transcribe each turn as its own short clip.
 
+Clips of at most 30 s from one speaker are how the fine-tuned Whisper was trained and tested;
+its word times and whole-recording timestamps proved unreliable (Phase 4 check, 23 Dec 2026).
+"""
+
+import math
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Protocol
+
+import numpy as np
 
 from .audio import Audio
 from .schema import Segment
@@ -16,15 +23,12 @@ class Turn:
     speaker: str
 
 
-@dataclass(frozen=True)
-class Word:
-    start: float
-    end: float
-    text: str
-
-
 class Diarizer(Protocol):
     def diarize(self, audio: Audio) -> list[Turn]: ...
+
+
+class ClipTranscriber(Protocol):
+    def transcribe_clips(self, clips: list[np.ndarray]) -> list[str]: ...
 
 
 # pyannote community-1 (CC BY 4.0). Gated on Hugging Face: accept its terms once, then use a token.
@@ -62,41 +66,43 @@ def diarizer_from_env(env: Mapping[str, str] = os.environ) -> PyannoteDiarizer |
     return None if model == "none" else PyannoteDiarizer(model)
 
 
-def _speaker(turns: list[Turn], start: float, end: float) -> str:
-    """The speaker who talks most between start and end; in silence, the nearest one."""
-    overlap: dict[str, float] = {}
-    for t in turns:
-        shared = min(end, t.end) - max(start, t.start)
-        if shared > 0:
-            overlap[t.speaker] = overlap.get(t.speaker, 0.0) + shared
-    if overlap:
-        return max(overlap, key=overlap.get)
-    middle = (start + end) / 2
-    return min(turns, key=lambda t: max(t.start - middle, middle - t.end, 0.0)).speaker
+def clips_from_turns(turns: list[Turn], max_seconds: float = 30.0, max_gap: float = 1.0) -> list[Turn]:
+    """Join a speaker's turns separated by short pauses; split anything longer than max_seconds
+    into equal parts, so each clip fits Whisper's 30-second window."""
+    spans: list[list] = []
+    for t in sorted(turns, key=lambda t: t.start):
+        if spans and spans[-1][2] == t.speaker and t.start - spans[-1][1] <= max_gap:
+            spans[-1][1] = max(spans[-1][1], t.end)
+        else:
+            spans.append([t.start, t.end, t.speaker])
+    clips = []
+    for start, end, speaker in spans:
+        parts = max(1, math.ceil((end - start) / max_seconds))
+        step = (end - start) / parts
+        clips.extend(
+            Turn(start + i * step, end if i == parts - 1 else start + (i + 1) * step, speaker) for i in range(parts)
+        )
+    return clips
 
 
-def assign_speakers(
-    segments: list[Segment], turns: list[Turn], words: list[list[Word]] | None = None
-) -> list[Segment]:
-    """Label each segment with its speaker, numbered SPEAKER_00, SPEAKER_01, ... in order of first
-    appearance. With word times (one list per segment), a segment is split where the speaker changes."""
-    if not turns:
+class SpeakerTranscriber:
+    """A Transcriber: speaker turns from `diarizer`, each turn's audio transcribed by `asr`."""
+
+    def __init__(self, diarizer: Diarizer, asr: ClipTranscriber):
+        self.diarizer, self.asr = diarizer, asr
+
+    def transcribe(self, audio: Audio) -> list[Segment]:
+        clips = clips_from_turns(self.diarizer.diarize(audio))
+        if not clips:
+            return []
+        rate = audio.sample_rate
+        texts = self.asr.transcribe_clips([audio.samples[int(c.start * rate) : int(c.end * rate)] for c in clips])
+        names: dict[str, str] = {}
+        segments = []
+        for clip, text in zip(clips, texts):
+            if text.strip():
+                names.setdefault(clip.speaker, f"SPEAKER_{len(names):02d}")
+                segments.append(
+                    Segment(id=len(segments), start=clip.start, end=clip.end, speaker=names[clip.speaker], text=text.strip())
+                )
         return segments
-    pieces: list[list] = []  # [speaker, start, end, text, index of the segment it came from]
-    for i, s in enumerate(segments):
-        seg_words = words[i] if words and words[i] else None
-        if not seg_words:
-            pieces.append([_speaker(turns, s.start, s.end), s.start, s.end, s.text, i])
-            continue
-        for w in seg_words:
-            who = _speaker(turns, w.start, w.end)
-            if pieces and pieces[-1][0] == who and pieces[-1][4] == i:
-                pieces[-1][2], pieces[-1][3] = w.end, f"{pieces[-1][3]} {w.text}"
-            else:
-                pieces.append([who, w.start, w.end, w.text, i])
-    names: dict[str, str] = {}
-    out = []
-    for n, (who, start, end, text, _) in enumerate(pieces):
-        names.setdefault(who, f"SPEAKER_{len(names):02d}")
-        out.append(Segment(id=n, start=start, end=max(end, start), speaker=names[who], text=text.strip()))
-    return out

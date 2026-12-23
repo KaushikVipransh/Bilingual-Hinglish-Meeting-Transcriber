@@ -70,6 +70,21 @@ class WhisperTranscriber:
             torch_dtype=torch.float16 if device == "cuda" else torch.float32,
         )
 
+    def transcribe_clips(self, clips: list, batch_size: int = 8) -> list[str]:
+        """Short clips (at most 30 s each) at 16 kHz, transcribed in batches: how the model was tested."""
+        if self._pipe is None:
+            self.load()
+        generate_kwargs = {"task": "transcribe", **SAFEGUARDS}
+        if self.language:
+            generate_kwargs["language"] = self.language
+        results = self._pipe(
+            [{"raw": c, "sampling_rate": 16000} for c in clips],
+            batch_size=batch_size,
+            return_timestamps=True,
+            generate_kwargs=generate_kwargs,
+        )
+        return [r["text"].strip() for r in results]
+
     def transcribe(self, audio: Audio) -> list[Segment]:
         if self._pipe is None:
             self.load()
