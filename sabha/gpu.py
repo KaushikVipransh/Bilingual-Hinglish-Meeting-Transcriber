@@ -17,7 +17,12 @@ BASE_GPU_SECONDS = 20
 # Measured on the Space (23 Dec 2026): 10 minutes of Hinglish took 78.4 s, about 0.13 s per second.
 # ZeroGPU stops a function that runs past the time it asked for, so ask for some more.
 GPU_SECONDS_PER_AUDIO_SECOND = 0.15
-MAX_GPU_SECONDS = 300  # a free account's whole daily quota
+# ZeroGPU multiplies the time asked for by a duration factor (1.5 on our Space, read from the
+# `spaces` package on 23 Dec 2026) and refuses a free account's task if the result is over 300 s.
+# A 29:50 upload asked for 288 s, which became 432 s and was refused. So ask for at most 200 s.
+# The speaker path measured 0.076 s per audio second, so 30 minutes should need about 140 s.
+ZEROGPU_DURATION_FACTOR = 1.5
+MAX_GPU_SECONDS = int(300 / ZEROGPU_DURATION_FACTOR)
 
 
 def gpu_seconds(audio: Audio) -> int:
