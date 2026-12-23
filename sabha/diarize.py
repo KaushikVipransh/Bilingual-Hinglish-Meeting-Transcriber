@@ -106,3 +106,15 @@ class SpeakerTranscriber:
                     Segment(id=len(segments), start=clip.start, end=clip.end, speaker=names[clip.speaker], text=text.strip())
                 )
         return segments
+
+
+def pyannote_loads() -> bool:
+    """False where pyannote is missing or cannot load (e.g. a Windows laptop whose Smart App Control
+    blocks one of its libraries); the app then runs without speaker labels."""
+    import importlib
+
+    try:
+        importlib.import_module("pyannote.audio.pipelines")  # loads scikit-learn too
+    except (ImportError, OSError):
+        return False
+    return True

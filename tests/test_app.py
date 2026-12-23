@@ -35,3 +35,23 @@ def test_regenerate_without_a_transcript_does_nothing():
             raise AssertionError("LLM called with no transcript")
 
     assert regenerate_minutes(None, "sa", MustNotBeCalled()) == ""
+
+
+def test_transcript_note_says_one_speaker_only_when_speakers_are_off():
+    from app import transcript_note
+
+    assert "SPEAKER_00" in transcript_note(speakers=False)
+    on = transcript_note(speakers=True)
+    assert "SPEAKER_00 for now" not in on and "speaker" in on.lower()
+    assert "Groq" in on and "not stored" in on  # the privacy notice stays
+
+
+def test_app_transcriber_uses_speakers_when_pyannote_loads_and_falls_back_when_it_does_not():
+    from app import app_transcriber
+    from sabha.asr import WhisperTranscriber
+    from sabha.diarize import SpeakerTranscriber
+
+    with_speakers = app_transcriber({}, pyannote_loads=lambda: True)
+    assert isinstance(with_speakers, SpeakerTranscriber) and isinstance(with_speakers.asr, WhisperTranscriber)
+    assert isinstance(app_transcriber({}, pyannote_loads=lambda: False), WhisperTranscriber)
+    assert isinstance(app_transcriber({"SABHA_DIARIZATION_MODEL": "none"}, pyannote_loads=lambda: True), WhisperTranscriber)

@@ -29,3 +29,8 @@ def test_space_requirements_pin_a_zerogpu_torch_and_the_tested_transformers():
     assert "torch==2.13.0" in lines  # newest version the ZeroGPU docs list
     assert any(line.startswith("transformers==") for line in lines)
     assert "spaces" in lines
+
+
+def test_space_installs_the_speaker_model_library():
+    lines = (ROOT / "space" / "requirements.txt").read_text(encoding="utf-8").split()
+    assert "pyannote.audio==4.2.0" in lines

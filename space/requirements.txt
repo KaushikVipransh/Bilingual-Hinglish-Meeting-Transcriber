@@ -8,3 +8,4 @@ torch==2.13.0
 transformers==5.27.1
 accelerate
 spaces
+pyannote.audio==4.2.0

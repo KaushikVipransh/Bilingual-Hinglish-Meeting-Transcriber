@@ -95,3 +95,23 @@ def test_without_any_speech_turns_the_transcript_is_empty():
 
     t = SpeakerTranscriber(FixedDiarizer([]), ClipRecorder())
     assert t.transcribe(Audio(samples=np.zeros(16000, dtype=np.float32))) == []
+
+
+def test_pyannote_counts_as_unavailable_when_it_cannot_be_imported(monkeypatch):
+    import sys
+
+    from sabha.diarize import pyannote_loads
+
+    monkeypatch.setitem(sys.modules, "pyannote.audio", None)  # import now raises ImportError
+    assert pyannote_loads() is False
+
+
+def test_pyannote_check_loads_the_pipelines_where_the_blocked_library_is_used(monkeypatch):
+    import importlib
+
+    from sabha.diarize import pyannote_loads
+
+    names = []
+    monkeypatch.setattr(importlib, "import_module", lambda name: names.append(name))
+    pyannote_loads()
+    assert names == ["pyannote.audio.pipelines"]

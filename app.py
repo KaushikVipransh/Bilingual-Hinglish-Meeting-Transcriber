@@ -26,7 +26,28 @@ def regenerate_minutes(segments, language, llm) -> str:
         raise gr.Error(str(exc))
 
 
-def build_app(transcriber, llm) -> gr.Blocks:
+def transcript_note(speakers: bool) -> str:
+    who = (
+        "Speakers are told apart automatically (SPEAKER_00, SPEAKER_01, ...); check the labels, as two similar voices can be mixed up. "
+        if speakers
+        else "Everyone is shown as SPEAKER_00 for now; telling speakers apart needs the speaker model, which is not loaded here. "
+    )
+    return f"_{who}The transcript text is sent to Groq to write the minutes. Audio is not stored._"
+
+
+def app_transcriber(env, pyannote_loads=None):
+    """The fine-tuned Whisper, with speaker labels when the speaker model can be used."""
+    from sabha.asr import from_env
+    from sabha.diarize import SpeakerTranscriber, diarizer_from_env, pyannote_loads as default_check
+
+    asr = from_env(env)
+    diarizer = diarizer_from_env(env)
+    if diarizer is None or not (pyannote_loads or default_check)():
+        return asr
+    return SpeakerTranscriber(diarizer, asr)
+
+
+def build_app(transcriber, llm, speakers: bool = False) -> gr.Blocks:
     def process(audio_path, language, progress=gr.Progress()):
         if not audio_path:
             raise gr.Error("Upload or record a meeting first.")
@@ -46,10 +67,7 @@ def build_app(transcriber, llm) -> gr.Blocks:
         go = gr.Button("Create minutes", variant="primary")
         minutes = gr.Markdown()
         transcript = gr.Dataframe(headers=["Time", "Speaker", "Text"], label="Transcript", wrap=True)
-        gr.Markdown(
-            "_Everyone is shown as SPEAKER_00 for now; telling speakers apart comes in a later version. "
-            "The transcript text is sent to Groq to write the minutes. Audio is not stored._"
-        )
+        gr.Markdown(transcript_note(speakers))
         saved_segments = gr.State(None)
         go.click(process, inputs=[audio, language], outputs=[transcript, minutes, saved_segments])
         language.change(
@@ -59,15 +77,18 @@ def build_app(transcriber, llm) -> gr.Blocks:
 
 
 if __name__ == "__main__":
-    from sabha.asr import from_env
+    import logging
+    import os
+
+    from sabha.diarize import SpeakerTranscriber
     from sabha.gpu import GPUTranscriber, zero_gpu
     from sabha.llm import GroqClient
 
-    import logging
-
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
-    transcriber, gpu = from_env(), zero_gpu()
-    if gpu:  # on a ZeroGPU Space: load the model onto the GPU once, at start-up, as ZeroGPU requires
-        transcriber.device = "cuda"
-        transcriber.load()
-    build_app(GPUTranscriber(transcriber, gpu), GroqClient()).launch()
+    transcriber, gpu = app_transcriber(os.environ), zero_gpu()
+    speakers = isinstance(transcriber, SpeakerTranscriber)
+    if gpu:  # on a ZeroGPU Space: load the models onto the GPU once, at start-up, as ZeroGPU requires
+        for model in (transcriber.asr, transcriber.diarizer) if speakers else (transcriber,):
+            model.device = "cuda"
+            model.load()
+    build_app(GPUTranscriber(transcriber, gpu), GroqClient(), speakers=speakers).launch()
