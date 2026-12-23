@@ -96,6 +96,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | Hindi/Sanskrit minutes: **each** summary, decision, task and question must be ≥50% Devanagari letters, else one retry; after the retry, minutes with a Devanagari summary are kept even if a field is still English | Checking the summary alone missed merged minutes whose tasks stayed in English (23 Dec) | Needed for mixed technical vocabulary |
 | **Long transcripts: pieces of at most 10,000 characters, each summarised in English, then one call merges them in the chosen language** (23 Dec) | Groq's free tier allows about 8,000 tokens a minute and Devanagari costs more tokens per character; English pieces are cheaper and avoid script retries on every piece | Groq limits change; merged minutes lose items |
 | **Action items that cite no real transcript line are dropped** (23 Dec) | Every action item must be traceable to what was said (Phase 4 done-criterion); the matching rules need line ids | Too many real tasks lost |
+| **Sanskrit minutes: prompt says "real Sanskrit, not Hindi", and minutes with more than 10% common Hindi words are retried once, then refused** (23 Dec) | Long Sanskrit minutes came out in Hindi (33.6% Hindi words) and passed the script check; real Sanskrit had 0–0.8%, Hindi 28–37% | A proper Sanskrit word check in Phase 6 |
 | **Ask ZeroGPU for at most 200 s** (23 Dec) | ZeroGPU multiplies the request by 1.5 and refuses a free account's task above 300 s; a 29:50 upload asked for 288 s, became 432 s and was refused | ZeroGPU changes its factor |
 | **Error study: diarize once, transcribe the same clips with each speech model** | Line ids and times are then identical in all three conditions, so only the words differ | — |
 | Metric **T-WER**, as defined by the MUCS 2021 authors, using their mapping file | "MER" was ambiguous; MUCS writes the same word in both scripts. **It is published work: cite it, never claim it as ours** | — |
@@ -137,7 +138,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 
 - `.m4a`/`.webm` files are fully decoded before the length check.
 - Groq HTTP connection never explicitly closed.
-- **Long Sanskrit minutes came out in Hindi** (23 Dec, 30-minute English meeting): Devanagari, so the script check passed, but the verbs were Hindi ("किया जाएगा"). On a 5-minute meeting they were Sanskrit. The script check cannot tell Hindi from Sanskrit; Phase 6 needs a Sanskrit word check.
+- Sanskrit minutes: 1 of 10 runs on 23 Dec failed with "could not be read" (not reproduced; the user is asked to try again). Groq's free tier answered many calls with rate-limit errors; the retries handled them, but long meetings take 1–2 minutes for minutes.
 - **Long Hinglish minutes kept English decisions and tasks** from the English pieces; only the summary was in Hinglish. No check exists for Roman Hinglish.
 - Open questions sometimes quote line numbers ("line 30"), which mean nothing to a reader.
 - **Free GPU quota limits recording length on the Space:** ZeroGPU multiplies the time asked for by 1.5. A 30-minute recording asks for 200 s, which counts as 300 s, all of a free account's 5 daily minutes; a visitor without an account (2 minutes) can do about 6 minutes of audio.
@@ -179,4 +180,5 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | 23 Dec 2026 | 4 (early) | Clips under 0.5 s dropped, clip batching shared with the blind-test scoring (5 times faster); **speakers deployed on the Space** |
 | 23 Dec 2026 | 4 (early) | Minutes for long meetings (split, summarise in English, merge), action items without a real line dropped, times shown, per-field script check, string line ids accepted; action-item matching rules written (154 tests) |
 | 23 Dec 2026 | 4 (early) | English check on a 30-minute GitLab meeting (notebook 12, Kaggle T4): 7 speakers, 0.166 s per audio second; minutes in four languages; found the GPU request bug (fixed: at most 200 s) and that long Sanskrit minutes drift into Hindi (155 tests) |
+| 23 Dec 2026 | 4 (early) | **Sanskrit minutes no longer come out in Hindi:** Sanskrit rule in the prompts, Hindi-word check with one retry (160 tests); 9 of 10 runs on Groq real Sanskrit, 1 unreadable |
 | 23 Dec 2026 | 5 (early) | **Deployed to a ZeroGPU Space**; transcription on the GPU only, GPU time requested from a measurement (10-min recording: 78.4 s), Groq key as a Space secret (135 tests) |

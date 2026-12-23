@@ -26,7 +26,7 @@ class ChatModel(Protocol):
 SYSTEM_PROMPT = """You write meeting minutes from a transcript of an Indian meeting where people mix Hindi and English.
 Each transcript line looks like: [id] SPEAKER (mm:ss): text
 
-Write the minutes in {language_name}.
+Write the minutes in {language_name}.{language_rule}
 Reply with one JSON object only, with exactly these keys:
 - "summary": 2-5 sentences on what the meeting covered
 - "decisions": list of decisions that were actually agreed
@@ -42,7 +42,7 @@ Rules:
 MERGE_PROMPT = """You combine partial minutes of one long Indian meeting into the final minutes.
 You get the minutes of each part of the meeting, in order, as JSON, written in English. Each action item lists the ids of the transcript lines where it was said.
 
-Write the final minutes in {language_name}: translate every summary, decision, task, deadline and question into it.
+Write the final minutes in {language_name}: translate every summary, decision, task, deadline and question into it.{language_rule}
 Reply with one JSON object only, with exactly these keys:
 - "summary": 3-6 sentences on what the whole meeting covered
 - "decisions": list of decisions that were actually agreed
@@ -56,6 +56,33 @@ Rules:
 - Drop an open question if a later part answers it.
 - Keep names, numbers and dates exactly as given.
 - If an owner or deadline is not stated, use null."""
+
+
+# Long Sanskrit minutes once came out in Hindi (23 Dec 2026, a 30-minute meeting): Devanagari, so the
+# script check passed. Common Hindi words made up 28-37% of the words of Hindi minutes and 0-0.8% of
+# Sanskrit ones, so more than 10% means Hindi.
+LANGUAGE_RULES = {
+    "sa": (
+        "\nWrite real Sanskrit, not Hindi: use Sanskrit word forms and verb endings (for example अस्ति, सन्ति, "
+        "कृतवान्, निर्णीतम्, करिष्यति, कर्तव्यम्) and never Hindi words such as है, में, की, का, के, को, से, ने, किया, "
+        "जाएगा. Keep names and technical terms as they are."
+    ),
+}
+HINDI_WORDS = frozenset(
+    "है हैं था थे थी हो होगा होगी होंगे में की का के को से ने और भी नहीं यह वह किया किए गई गया गए गयी जाएगा जाएगी "
+    "जाएंगे जायेगा करना करें करेंगे करने करते कर रहा रही रहे लिए लिये पर तक एक साथ बाद हुई हुआ हुए दिया दी".split()
+)
+MAX_HINDI_SHARE = 0.10
+
+
+def hindi_word_share(text: str) -> float:
+    """Share of the Devanagari words in text that are common Hindi words not used in Sanskrit."""
+    words = re.findall(r"[\u0900-\u097F]+", text)
+    return sum(w in HINDI_WORDS for w in words) / len(words) if words else 0.0
+
+
+def _prompt(template: str, language: str) -> str:
+    return template.format(language_name=LANGUAGE_NAMES[language], language_rule=LANGUAGE_RULES.get(language, ""))
 
 
 def format_transcript(segments: list[Segment]) -> str:
@@ -124,12 +151,12 @@ def generate_minutes(segments: list[Segment], llm: ChatModel, language: str = "e
     valid_ids = {s.id for s in segments}
     pieces = split_segments(segments, PIECE_CHARS)
     if len(pieces) <= 1:
-        system = SYSTEM_PROMPT.format(language_name=LANGUAGE_NAMES[language])
+        system = _prompt(SYSTEM_PROMPT, language)
         return _ask(llm, system, format_transcript(segments), language, valid_ids)
 
-    piece_system = SYSTEM_PROMPT.format(language_name=LANGUAGE_NAMES["en"])
+    piece_system = _prompt(SYSTEM_PROMPT, "en")
     parts = [_ask(llm, piece_system, format_transcript(p), "en", {s.id for s in p}) for p in pieces]
-    merge_system = MERGE_PROMPT.format(language_name=LANGUAGE_NAMES[language])
+    merge_system = _prompt(MERGE_PROMPT, language)
     return _ask(llm, merge_system, _merge_request(pieces, parts), language, valid_ids)
 
 
@@ -149,25 +176,36 @@ def _mmss(seconds: float) -> str:
 def _ask(llm: ChatModel, system: str, user: str, language: str, valid_ids: set[int]) -> Minutes:
     """One request, retried once if the reply is not valid minutes or is in the wrong script."""
     request = user
-    wrong_script = False
+    problem = None
     for attempt in range(2):
         reply = llm.complete(system, request)
         try:
             minutes = parse_minutes(reply, language, valid_ids)
         except (ValueError, ValidationError):  # json.JSONDecodeError is a ValueError
+            problem = "unreadable"
             continue
-        if language in DEVANAGARI_LANGUAGES and not all(map(_mostly_devanagari, _written_fields(minutes))):
+        fields = _written_fields(minutes)
+        if language == "sa" and hindi_word_share(" ".join(fields)) > MAX_HINDI_SHARE:
+            problem = "hindi"
+            request = user + (
+                "\n\nReminder: your last answer was in Hindi. Write every value in Sanskrit, not Hindi: "
+                "Sanskrit verb forms, and no Hindi words such as है, में, की, का, के, को, से, किया, जाएगा."
+            )
+            continue
+        if language in DEVANAGARI_LANGUAGES and not all(map(_mostly_devanagari, fields)):
             if attempt == 1 and _mostly_devanagari(minutes.summary):
                 log.warning("minutes kept with some fields not in %s", LANGUAGE_NAMES[language])
                 return minutes
-            wrong_script = True
+            problem = "script"
             request = user + (
                 f"\n\nReminder: write every summary, decision, task, deadline and question in "
                 f"{LANGUAGE_NAMES[language]}, not English."
             )
             continue
         return minutes
-    if wrong_script:
+    if problem == "hindi":
+        raise LLMError("The model wrote Hindi instead of Sanskrit. Please try again.")
+    if problem == "script":
         name = LANGUAGE_NAMES[language].split(" written")[0]
         raise LLMError(f"The model did not write the minutes in {name}. Please try again.")
     raise LLMError("The minutes could not be read from the model's reply. Please try again.")
