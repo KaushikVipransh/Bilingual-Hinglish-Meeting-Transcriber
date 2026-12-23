@@ -22,7 +22,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | 1. Basic working version | 21 Dec – 10 Jan | **Done 13 Dec** |
 | 2. Data | 15 Dec – 31 Jan | **In progress.** MUCS blind test prepared on Kaggle (notebook 02, matches the local check); notebook 01 (train/test) done: 83.5 h training, 4.5 h validation, 5.2 h test. **The listening check failed: 13 of 50 training clips are bad**, so the sentence times were corrected (68.02 h training, 3.7 h validation). Second check: 3 of 30 random clips bad. HinglishMeet not started |
 | 3. Speech recognition (RQ1) | 11 Jan – 21 Feb | **In progress.** Metrics and baselines done (Whisper-large-v3 best, T-WER 24.3% on the blind test). One-hour training trials work (T-WER on 200 validation clips): Whisper-small 78.8% to 25.5%, whisper-large-v3-turbo 29.4% to 18.9%. **Whisper-small fully trained** (68 h, 3 passes, 4.2 GPU hours): T-WER **10.0%** on the same 200 clips (10.7% on sentences not in training). On the **blind test: T-WER 21.0%**, better than large-v3 (24.3%) by 3.4 points [1.6, 5.1], and 4 times faster. **whisper-large-v3-turbo fully trained** (68 h, 1 pass, 8.8 GPU hours): blind test **T-WER 18.8%**, the best model, 5.6 points better than large-v3 [4.0, 7.0] and 2.2 better than fine-tuned small [1.5, 2.8]. Still to do: other test sets (MUCS test, HinglishMeet) |
-| 4. Speakers and minutes (RQ2) | 1 Feb – 7 Mar | **Started early (23 Dec).** Speaker labels built: pyannote community-1 finds turns, each turn is transcribed as a clip. DER on the AMI test 17.0% (22.3% one speaker at a time, as the app uses). Short clips dropped and batching fixed: 5 minutes of meeting in 34 s on a T4. Still to do: Space deployment of speakers (needs a read-only Hugging Face token as a Space secret), HinglishMeet DER, minutes work |
+| 4. Speakers and minutes (RQ2) | 1 Feb – 7 Mar | **Started early (23 Dec).** Speaker labels built: pyannote community-1 finds turns, each turn is transcribed as a clip. DER on the AMI test 17.0% (22.3% one speaker at a time, as the app uses). Short clips dropped and batching fixed: 5 minutes of meeting in 34 s on a T4. **Speakers live on the Space** (read-only `HF_TOKEN` secret): 2 minutes of a 4-speaker meeting in 9.1 GPU seconds. Still to do: HinglishMeet DER, minutes work |
 | 5. App and deployment | 15 Feb – 21 Mar | **First deployment live** (moved earlier, 23 Dec): [huggingface.co/spaces/Vipranshkaushik/sabha](https://huggingface.co/spaces/Vipranshkaushik/sabha) on ZeroGPU with the fine-tuned turbo. Still to do: editing, export, speaker labels, long meetings |
 | 6. Sanskrit (RQ3) | 8 Mar – 4 Apr | Not started |
 | 7. Final evaluation | 5–25 Apr | Not started |
@@ -30,7 +30,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 
 ## What works now
 
-- `python app.py` opens a local Gradio page at http://127.0.0.1:7860.
+- `python app.py` opens a local Gradio page at http://127.0.0.1:7860. The live app (https://huggingface.co/spaces/Vipranshkaushik/sabha) also labels speakers (SPEAKER_00, SPEAKER_01, ...); the laptop cannot load the speaker model, so there everyone is SPEAKER_00.
 - Upload or record audio (WAV, MP3, FLAC, OGG; M4A/WebM only where PyAV works) → transcript from our **fine-tuned whisper-large-v3-turbo** (downloaded from Hugging Face on first use; `SABHA_ASR_MODEL` switches to another model, `SABHA_ASR_LANGUAGE` sets the decoding language, default `hi`) → Groq writes minutes in the chosen language. On the laptop CPU the 4-second test clip takes 28 s end to end.
 - Changing the language after a run rewrites the minutes in about 10 s without transcribing again.
 - Rejects silent, empty, corrupt, unsupported and over-30-minute files with clear messages.
@@ -39,7 +39,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 - 127 automatic tests (a few, with real Whisper models, only with `--runslow`); GitHub runs the fast ones on every push.
 - Tested on one real 2.3-minute English meeting clip: 96 s on an 8-core laptop CPU, minutes produced in Sanskrit.
 
-**Not yet:** speaker labels (everyone is `SPEAKER_00`), long meetings (transcripts over 20,000 characters are refused), export to PDF/DOCX.
+**Not yet:** speaker names (labels only), long meetings (transcripts over 20,000 characters are refused), export to PDF/DOCX.
 
 ## Setup for a new teammate
 
@@ -165,4 +165,5 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | 23 Dec 2026 | 3 | Fine-tuned turbo published on Hugging Face (CC BY-SA 4.0) with a model card; checked it gives the same transcripts on the laptop as on Kaggle |
 | 23 Dec 2026 | 3 | **App switched to the fine-tuned turbo** in Hindi mode; model and language settable by environment variables (127 tests) |
 | 23 Dec 2026 | 4 (early) | Speaker labels: pyannote community-1 (private Kaggle copy of the model), turns transcribed as clips; laptop falls back to one speaker; **DER on AMI 17.0% / 22.3%** (146 tests) |
+| 23 Dec 2026 | 4 (early) | Clips under 0.5 s dropped, clip batching shared with the blind-test scoring (5 times faster); **speakers deployed on the Space** |
 | 23 Dec 2026 | 5 (early) | **Deployed to a ZeroGPU Space**; transcription on the GPU only, GPU time requested from a measurement (10-min recording: 78.4 s), Groq key as a Space secret (135 tests) |

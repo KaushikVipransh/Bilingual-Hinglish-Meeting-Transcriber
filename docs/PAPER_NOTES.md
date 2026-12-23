@@ -261,6 +261,7 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | O7 | Deployed Space, one 10.0-minute MUCS blind-test recording: transcription 78.4 s on the GPU (about 0.13 s per second of audio), 101–111 s end to end including Groq minutes. n = 1; repeat on meetings. | Sets the GPU time request and the length limits |
 | O8 | AMI IS1009a, first 300 s, the app's speaker-then-clip path (fine-tuned Whisper, Hindi mode): 4 speakers, introductions attributed to the right people; clips under about 0.5 s (one of 0 s) became invented Devanagari text; short English backchannels sometimes written as Devanagari filler; 168 s on a T4 (0.56 s per audio second), about 7 times slower than the batched blind-test scoring. n = 1. | Motivates a minimum clip length and faster batching |
 | O9 | Same 300 s after two changes (clips under 0.5 s dropped; clips decoded in batches of 16 with the blind-test code): 58 turns to 32 clips, 4 speakers, 34.1 s on a T4 (0.114 s per audio second: diarization 13.4 s, transcription 19.6 s), 5 times faster than O8; the 0-s junk clip is gone. In Hindi mode, unclear English speech still comes out as Devanagari filler (e.g. "क्षण कंट्रेप्शव"), expected for an English meeting. n = 1. | Speed and quality of the app path; English-only meetings may need language detection |
+| O10 | Deployed Space with speakers, AMI IS1009a 50–170 s (4 speakers): 14 segments, all 4 speakers, introductions on the right people; minutes name Betsy as project manager; 9.1 s on the ZeroGPU GPU for 120 s (0.076 s per audio second, diarization included; asked for 38 s), 23 s end to end. n = 1. | The speaker path fits the free GPU quota |
 
 ## 9. Limitations to state
 
@@ -317,4 +318,4 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | 22 Dec 2026 | 3 | Turbo fully trained (1 epoch); **fine-tuned turbo on the blind test: T-WER 18.8%, 5.6 points better than large-v3 and 2.2 better than fine-tuned small** |
 | 23 Dec 2026 | 3 | Model release (Hugging Face, CC BY-SA 4.0); references for LoRA and the licence question; the app now uses the fine-tuned turbo |
 | 23 Dec 2026 | 5 (early) | Deployment on ZeroGPU; observation O7 (GPU time per audio minute) |
-| 23 Dec 2026 | 4 | Speaker pipeline (diarize, then transcribe turns as clips) and why; **DER on AMI test: 17.0% full, 22.3% exclusive**; observations O8, O9 |
+| 23 Dec 2026 | 4 | Speaker pipeline (diarize, then transcribe turns as clips) and why; **DER on AMI test: 17.0% full, 22.3% exclusive**; observations O8–O10 (speakers on the deployed Space) |

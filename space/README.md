@@ -18,5 +18,5 @@ Upload or record a meeting where people mix Hindi and English. Sabha transcribes
 
 - Recordings up to 30 minutes. Transcription runs on a shared free GPU with a daily limit per visitor: without signing in, recordings up to about 10 minutes; signed in to a free Hugging Face account (5 GPU minutes a day), one 30-minute recording or several shorter ones a day. A 10-minute recording takes about 2 minutes.
 - The transcript text is sent to Groq to write the minutes. Audio is not stored.
-- Everyone is shown as one speaker for now.
+- Speakers are told apart automatically (SPEAKER_00, SPEAKER_01, ...) with [pyannote community-1](https://huggingface.co/pyannote/speaker-diarization-community-1); check the labels, as similar voices can be mixed up.
 - Student research project; check the minutes before relying on them. Code: <https://github.com/KaushikVipransh/Bilingual-Hinglish-Meeting-Transcriber>
