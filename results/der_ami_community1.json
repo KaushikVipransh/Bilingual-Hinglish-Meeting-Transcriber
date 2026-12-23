@@ -1,0 +1,334 @@
+{
+ "summary": {
+  "meetings": 16,
+  "hours": 9.062184826388886,
+  "gpu_seconds": 1565.6636037826538,
+  "gpu_seconds_per_audio_hour": 172.76888893542264,
+  "full": {
+   "der": 0.17048543579940637,
+   "missed detection": 0.09523529031164871,
+   "false alarm": 0.03578423826600317,
+   "confusion": 0.03946590722175451,
+   "ci95": [
+    0.14904723409640905,
+    0.19019924089731144
+   ]
+  },
+  "exclusive": {
+   "der": 0.222620507338949,
+   "missed detection": 0.174453981970847,
+   "false alarm": 0.023315972244378855,
+   "confusion": 0.024850553123723144,
+   "ci95": [
+    0.18432690632680165,
+    0.25696232212316705
+   ]
+  }
+ },
+ "meetings": [
+  {
+   "meeting": "IS1009a",
+   "hours": 0.23300925347222223,
+   "full": {
+    "total": 695.9000000000002,
+    "missed detection": 59.61518749999956,
+    "false alarm": 38.681437499999554,
+    "confusion": 38.43200000000023,
+    "speakers_found": 4
+   },
+   "exclusive": {
+    "total": 695.9000000000002,
+    "missed detection": 109.20181249999968,
+    "false alarm": 21.324937500000047,
+    "confusion": 27.028625000000083,
+    "speakers_found": 4
+   },
+   "speakers_true": 4
+  },
+  {
+   "meeting": "IS1009b",
+   "hours": 0.5700925868055555,
+   "full": {
+    "total": 1982.9700000000003,
+    "missed detection": 139.50428125000093,
+    "false alarm": 56.912406249998725,
+    "confusion": 104.81678124999848,
+    "speakers_found": 5
+   },
+   "exclusive": {
+    "total": 1982.97,
+    "missed detection": 248.43381250000112,
+    "false alarm": 29.475062500000888,
+    "confusion": 61.38737499999928,
+    "speakers_found": 5
+   },
+   "speakers_true": 4
+  },
+  {
+   "meeting": "IS1009c",
+   "hours": 0.50578703125,
+   "full": {
+    "total": 1584.449999999999,
+    "missed detection": 74.03281250000245,
+    "false alarm": 53.557812500003216,
+    "confusion": 31.653937499996772,
+    "speakers_found": 4
+   },
+   "exclusive": {
+    "total": 1584.449999999999,
+    "missed detection": 120.95018750000148,
+    "false alarm": 35.590812500001746,
+    "confusion": 25.748437499998268,
+    "speakers_found": 4
+   },
+   "speakers_true": 4
+  },
+  {
+   "meeting": "IS1009d",
+   "hours": 0.5401388888888888,
+   "full": {
+    "total": 1738.5999999999997,
+    "missed detection": 130.0858749999967,
+    "false alarm": 76.06649999999772,
+    "confusion": 79.92406250000198,
+    "speakers_found": 4
+   },
+   "exclusive": {
+    "total": 1738.6,
+    "missed detection": 232.47821874999846,
+    "false alarm": 49.56759374999898,
+    "confusion": 51.33331249999967,
+    "speakers_found": 4
+   },
+   "speakers_true": 4
+  },
+  {
+   "meeting": "ES2004a",
+   "hours": 0.29148741319444443,
+   "full": {
+    "total": 923.4300000000004,
+    "missed detection": 114.75921874999813,
+    "false alarm": 29.59484374999886,
+    "confusion": 28.852937499999417,
+    "speakers_found": 5
+   },
+   "exclusive": {
+    "total": 923.4300000000004,
+    "missed detection": 175.22490624999946,
+    "false alarm": 16.839906249999295,
+    "confusion": 15.465625000000415,
+    "speakers_found": 5
+   },
+   "speakers_true": 4
+  },
+  {
+   "meeting": "ES2004b",
+   "hours": 0.6515259375,
+   "full": {
+    "total": 2233.0500000000006,
+    "missed detection": 140.70212499999073,
+    "false alarm": 78.38462499999216,
+    "confusion": 62.395593750003016,
+    "speakers_found": 5
+   },
+   "exclusive": {
+    "total": 2233.0500000000006,
+    "missed detection": 261.09490625000046,
+    "false alarm": 57.17928125000089,
+    "confusion": 34.49981249999691,
+    "speakers_found": 5
+   },
+   "speakers_true": 4
+  },
+  {
+   "meeting": "ES2004c",
+   "hours": 0.6484355555555555,
+   "full": {
+    "total": 2244.47,
+    "missed detection": 117.88565624999197,
+    "false alarm": 105.74190624999733,
+    "confusion": 53.510375000003464,
+    "speakers_found": 5
+   },
+   "exclusive": {
+    "total": 2244.47,
+    "missed detection": 259.6552499999939,
+    "false alarm": 75.33587499999956,
+    "confusion": 31.415312500003054,
+    "speakers_found": 5
+   },
+   "speakers_true": 4
+  },
+  {
+   "meeting": "ES2004d",
+   "hours": 0.61730296875,
+   "full": {
+    "total": 2006.7700000000011,
+    "missed detection": 172.50896874999881,
+    "false alarm": 98.91306199999497,
+    "confusion": 103.29662500000157,
+    "speakers_found": 4
+   },
+   "exclusive": {
+    "total": 2006.7700000000013,
+    "missed detection": 342.48828125000125,
+    "false alarm": 63.11862449999835,
+    "confusion": 68.59587499999978,
+    "speakers_found": 4
+   },
+   "speakers_true": 4
+  },
+  {
+   "meeting": "TS3003a",
+   "hours": 0.4182340625,
+   "full": {
+    "total": 1025.9639999999995,
+    "missed detection": 117.75784374999496,
+    "false alarm": 28.72759374999635,
+    "confusion": 29.404937500001772,
+    "speakers_found": 4
+   },
+   "exclusive": {
+    "total": 1025.9639999999995,
+    "missed detection": 134.78421874999583,
+    "false alarm": 24.15396874999697,
+    "confusion": 23.680218750000748,
+    "speakers_found": 4
+   },
+   "speakers_true": 4
+  },
+  {
+   "meeting": "TS3003b",
+   "hours": 0.6139733333333334,
+   "full": {
+    "total": 1820.500000000001,
+    "missed detection": 83.8980937499886,
+    "false alarm": 98.95934374999044,
+    "confusion": 35.02809375000166,
+    "speakers_found": 4
+   },
+   "exclusive": {
+    "total": 1820.500000000001,
+    "missed detection": 120.84828124999255,
+    "false alarm": 89.84078124999391,
+    "confusion": 27.681406249999696,
+    "speakers_found": 4
+   },
+   "speakers_true": 4
+  },
+  {
+   "meeting": "TS3003c",
+   "hours": 0.7138888888888889,
+   "full": {
+    "total": 1894.2499999999998,
+    "missed detection": 142.67509374999347,
+    "false alarm": 80.18946874998929,
+    "confusion": 29.837375000000716,
+    "speakers_found": 4
+   },
+   "exclusive": {
+    "total": 1894.2499999999998,
+    "missed detection": 183.51068749999666,
+    "false alarm": 67.76756249999298,
+    "confusion": 25.960874999998847,
+    "speakers_found": 4
+   },
+   "speakers_true": 4
+  },
+  {
+   "meeting": "TS3003d",
+   "hours": 0.7272777777777777,
+   "full": {
+    "total": 2070.340000000003,
+    "missed detection": 245.43974999998605,
+    "false alarm": 97.02724999998117,
+    "confusion": 93.84675000000126,
+    "speakers_found": 4
+   },
+   "exclusive": {
+    "total": 2070.340000000003,
+    "missed detection": 354.64578124999036,
+    "false alarm": 73.29203124998637,
+    "confusion": 72.04509374999984,
+    "speakers_found": 4
+   },
+   "speakers_true": 4
+  },
+  {
+   "meeting": "EN2002a",
+   "hours": 0.5951970486111111,
+   "full": {
+    "total": 2530.260000000004,
+    "missed detection": 338.72671874999077,
+    "false alarm": 72.20637499999327,
+    "confusion": 143.2735937500012,
+    "speakers_found": 4
+   },
+   "exclusive": {
+    "total": 2530.2600000000016,
+    "missed detection": 691.9659374999956,
+    "false alarm": 27.735593749996948,
+    "confusion": 77.03584374999835,
+    "speakers_found": 4
+   },
+   "speakers_true": 4
+  },
+  {
+   "meeting": "EN2002b",
+   "hours": 0.49634666666666666,
+   "full": {
+    "total": 1943.4399999999998,
+    "missed detection": 219.9568124999954,
+    "false alarm": 61.91634374999658,
+    "confusion": 121.114000000002,
+    "speakers_found": 4
+   },
+   "exclusive": {
+    "total": 1943.4399999999998,
+    "missed detection": 500.41078124999814,
+    "false alarm": 34.047187499999175,
+    "confusion": 74.03968750000055,
+    "speakers_found": 4
+   },
+   "speakers_true": 4
+  },
+  {
+   "meeting": "EN2002c",
+   "hours": 0.8256266666666666,
+   "full": {
+    "total": 3343.639999999995,
+    "missed detection": 442.7779374999994,
+    "false alarm": 37.66606249999154,
+    "confusion": 105.95750000000382,
+    "speakers_found": 3
+   },
+   "exclusive": {
+    "total": 3343.6399999999967,
+    "missed detection": 832.0026250000058,
+    "false alarm": 18.853249999999633,
+    "confusion": 63.76006249999916,
+    "speakers_found": 3
+   },
+   "speakers_true": 3
+  },
+  {
+   "meeting": "EN2002d",
+   "hours": 0.6138607465277778,
+   "full": {
+    "total": 2675.889999999998,
+    "missed detection": 384.72309374998656,
+    "false alarm": 84.52934374999195,
+    "confusion": 150.80831250000165,
+    "speakers_found": 4
+   },
+   "exclusive": {
+    "total": 2675.8899999999962,
+    "missed detection": 790.4706562499937,
+    "false alarm": 32.002531249995805,
+    "confusion": 83.58043750000064,
+    "speakers_found": 4
+   },
+   "speakers_true": 4
+  }
+ ]
+}

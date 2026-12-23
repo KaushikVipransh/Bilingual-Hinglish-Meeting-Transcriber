@@ -128,7 +128,9 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 
 ## 6. Method (as implemented so far)
 
-**Pipeline [Fact]:** audio → 16 kHz mono → Whisper transcription with timestamps → LLM minutes as JSON → web app. Diarization is planned (Phase 4).
+**Pipeline [Fact]:** audio → 16 kHz mono → speaker turns (pyannote community-1, one speaker at a time) → each turn, joined across pauses up to 1 s and split into parts of at most 30 s, transcribed as a clip by the fine-tuned Whisper → LLM minutes as JSON → web app. Without the speaker model (e.g. on the lead's laptop, where Smart App Control blocks a library it needs), Whisper's long-form mode with one speaker.
+
+**Why clips per speaker turn [Fact]:** the fine-tuned model was trained and tested on clips of at most 30 s. In a check on 150 s of joined validation audio (23 Dec 2026, n = 1), its word timestamps repeated and garbled words and took 179 s on a T4, and long-form decoding produced junk at window edges ("tttttttk…"). Same approach as WhisperX-style pipelines.
 
 **Audio [Fact]:** formats WAV/MP3/FLAC/OGG (M4A/WebM via PyAV where available); reject > 30 min; reject RMS < 0.001 as silent; resample with polyphase filtering.
 
@@ -231,6 +233,19 @@ Test meetings are never used for training or prompt tuning; models and prompts a
 - **whisper-large-v3-turbo, full fine-tuning** (22 Dec 2026): same data and settings, but **1 epoch** (2,977 steps; 3 epochs would need about 27 GPU hours) and validation loss every 1,000 steps; 529 minutes on one T4 (7.78 minutes per audio-hour per epoch, 7.4 GB). Same 200 validation clips: WER 12.0 [9.9, 14.5], CER 8.6, **T-WER 9.7 [8.0, 11.5]**; on the 149 unseen-sentence clips 12.8 / 9.7 / 10.0. Validation loss 0.213, 0.166, 0.127 at steps 1,000, 2,000, 2,977: still falling. Details in `results/finetune_turbo_validation.json`.
 - Fully trained small (10.0) beats the turbo one-hour trial (18.9) on validation. Validation recordings are tutorials like the training data, so this is in-domain; **the blind test is the figure for the paper**.
 
+**Speaker diarization on the AMI test set [Result]** (23 Dec 2026; pyannote community-1 via pyannote.audio 4.2.0; 16 meetings, 9.06 h, Mix-Headset audio from the Hugging Face copy `diarizers-community/ami`, matched by file name; official "only words" references and scoring regions of the pyannote AMI setup; DER with no collar, overlapping speech scored; 95% bootstrap interval over meetings, 2,000 resamples, seed 13; raw numbers in `results/der_ami_community1.json`).
+
+| Output | DER % | Missed % | False alarm % | Confusion % |
+|---|---|---|---|---|
+| Full (overlaps allowed) | **17.0** [14.9, 19.0] | 9.5 | 3.6 | 3.9 |
+| Exclusive (one speaker at a time; used by the app) | **22.3** [18.4, 25.7] | 17.4 | 2.3 | 2.5 |
+
+- The full DER equals pyannote's own report for this setup (17.0), so the setup is reproduced.
+- Exclusive output cannot cover overlapping speech, so missed speech roughly doubles while confusion falls.
+- Number of speakers right in 12 of 16 meetings (5 found instead of 4 in the other 4). The EN2002 meetings, with the most overlap, are hardest (full 17.5–23.2, exclusive 27.4–33.9).
+- 26.1 GPU minutes for 9.06 h on one T4 (173 s per audio hour).
+- AMI is English; Hinglish DER needs the HinglishMeet development meetings.
+
 ## 8. Observations so far (not results)
 
 All from one 2.3-minute English meeting clip (from YouTube, ending in music) unless stated. n = 1; use only as anecdotes or motivation.
@@ -244,6 +259,7 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | O5 | Greeting-only clip: lists correctly empty, but summary invented a sentence about the agenda. | Faithfulness motivation (RQ2) |
 | O6 | Whisper-small on 16 blind test clips: plain greedy decoding fell into repetition loops, WER 196%; with safeguards 86%. One clip still produced text in Lao script. Far too few clips for a result. | Justifies decoding settings |
 | O7 | Deployed Space, one 10.0-minute MUCS blind-test recording: transcription 78.4 s on the GPU (about 0.13 s per second of audio), 101–111 s end to end including Groq minutes. n = 1; repeat on meetings. | Sets the GPU time request and the length limits |
+| O8 | AMI IS1009a, first 300 s, the app's speaker-then-clip path (fine-tuned Whisper, Hindi mode): 4 speakers, introductions attributed to the right people; clips under about 0.5 s (one of 0 s) became invented Devanagari text; short English backchannels sometimes written as Devanagari filler; 168 s on a T4 (0.56 s per audio second), about 7 times slower than the batched blind-test scoring. n = 1. | Motivates a minimum clip length and faster batching |
 
 ## 9. Limitations to state
 
@@ -300,3 +316,4 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | 22 Dec 2026 | 3 | Turbo fully trained (1 epoch); **fine-tuned turbo on the blind test: T-WER 18.8%, 5.6 points better than large-v3 and 2.2 better than fine-tuned small** |
 | 23 Dec 2026 | 3 | Model release (Hugging Face, CC BY-SA 4.0); references for LoRA and the licence question; the app now uses the fine-tuned turbo |
 | 23 Dec 2026 | 5 (early) | Deployment on ZeroGPU; observation O7 (GPU time per audio minute) |
+| 23 Dec 2026 | 4 | Speaker pipeline (diarize, then transcribe turns as clips) and why; **DER on AMI test: 17.0% full, 22.3% exclusive**; observation O8 |
