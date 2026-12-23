@@ -1,3 +1,5 @@
+import pytest
+
 from sabha.diarize import Turn
 
 
@@ -21,6 +23,7 @@ class RecordingPipeline:
 
 
 def test_pyannote_gets_audio_from_memory_and_its_non_overlapping_turns_are_returned():
+    pytest.importorskip("torch")  # the fast tests on GitHub run without it
     import numpy as np
 
     from sabha.audio import Audio

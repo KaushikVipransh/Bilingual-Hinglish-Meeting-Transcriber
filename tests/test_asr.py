@@ -149,6 +149,7 @@ class FakeWhisper:
 
 
 def test_clips_are_decoded_in_batches_exactly_as_the_blind_test_was_scored():
+    pytest.importorskip("torch")  # the fast tests on GitHub run without it
     import numpy as np
     import torch
 
