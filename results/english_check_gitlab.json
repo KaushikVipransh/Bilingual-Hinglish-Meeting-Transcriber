@@ -1,0 +1,43 @@
+{
+ "source": "YouTube lBVtvOpU80Q (GitLab Unfiltered, Product Marketing Meeting 2021-06-28), first 1790 s; English",
+ "date": "2026-12-23",
+ "gpu": "Tesla T4",
+ "audio_s": 1790.0,
+ "diarize_s": 86.4,
+ "asr_s": 211.3,
+ "total_s": 297.8,
+ "segments": 197,
+ "speakers": 7,
+ "transcript_chars": 22016,
+ "wer_vs_youtube_auto_captions": {
+  "errors": 760,
+  "reference_words": 4732,
+  "note": "both machine output; not a real WER"
+ },
+ "minutes": {
+  "en": {
+   "header": "en: 3 pieces, 4 calls, 27.7 s",
+   "decisions": 7,
+   "action_items": 8,
+   "open_questions": 3
+  },
+  "hinglish": {
+   "header": "hinglish: 3 pieces, 4 calls, 77.9 s",
+   "decisions": 6,
+   "action_items": 11,
+   "open_questions": 4
+  },
+  "hi": {
+   "header": "hi: 3 pieces, 5 calls, 76.7 s",
+   "decisions": 9,
+   "action_items": 9,
+   "open_questions": 6
+  },
+  "sa": {
+   "header": "sa: 3 pieces, 4 calls, 92.5 s",
+   "decisions": 7,
+   "action_items": 9,
+   "open_questions": 7
+  }
+ }
+}
