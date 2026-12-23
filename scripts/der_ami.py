@@ -29,7 +29,26 @@ meetings = fetch(f"{SETUP}/lists/test.meetings.txt", DATA / "test.meetings.txt")
 for m in meetings:
     fetch(f"{SETUP}/only_words/rttms/test/{m}.rttm", DATA / f"{m}.rttm")
     fetch(f"{SETUP}/uems/test/{m}.uem", DATA / f"{m}.uem")
-    fetch(f"https://groups.inf.ed.ac.uk/ami/AMICorpusMirror/amicorpus/{m}/audio/{m}.Mix-Headset.wav", DATA / f"{m}.wav")
+
+# Audio: the Edinburgh server often answers 503, so take the same Mix-Headset recordings from the
+# Hugging Face copy (diarizers-community/ami, "ihm", CC BY 4.0) and name them from their file names.
+import pyarrow.parquet as pq
+import soundfile as sf
+from huggingface_hub import hf_hub_download, list_repo_files
+
+for name in sorted(f for f in list_repo_files("diarizers-community/ami", repo_type="dataset") if f.startswith("ihm/test-")):
+    table = pq.read_table(hf_hub_download("diarizers-community/ami", name, repo_type="dataset"), columns=["audio"])
+    for audio in table.column("audio").to_pylist():
+        meeting = next((m for m in meetings if m in (audio.get("path") or "")), None)
+        print(name, audio.get("path"), "->", meeting, flush=True)
+        if meeting:
+            (DATA / f"{meeting}.wav").write_bytes(audio["bytes"])
+missing = [m for m in meetings if not (DATA / f"{m}.wav").exists()]
+assert not missing, f"no audio for {missing}"
+for m in meetings:  # the audio must cover the official scoring region
+    uem_end = float((DATA / f"{m}.uem").read_text().split()[3])
+    seconds = sf.info(DATA / f"{m}.wav").duration
+    assert abs(seconds - uem_end) < 5 or seconds > uem_end, (m, seconds, uem_end)
 print(len(meetings), "meetings:", meetings)
 
 from sabha.audio import load_audio
