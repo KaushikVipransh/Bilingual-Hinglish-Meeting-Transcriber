@@ -1,0 +1,234 @@
+{
+ "meeting": "IS1009a",
+ "seconds": 300,
+ "diarize_s": 13.412922859191895,
+ "asr_s": 19.56528115272522,
+ "total_s": 34.14939618110657,
+ "clips": 32,
+ "segments": [
+  {
+   "id": 0,
+   "start": 22.96409375,
+   "end": 24.75284375,
+   "speaker": "SPEAKER_00",
+   "text": "ट्रीया"
+  },
+  {
+   "id": 1,
+   "start": 25.69784375,
+   "end": 29.882843750000003,
+   "speaker": "SPEAKER_01",
+   "text": "कः 2 6 and then we're the other one oh here"
+  },
+  {
+   "id": 2,
+   "start": 54.95909375,
+   "end": 57.220343750000005,
+   "speaker": "SPEAKER_01",
+   "text": "ok everybody ready"
+  },
+  {
+   "id": 3,
+   "start": 57.47346875,
+   "end": 61.962218750000005,
+   "speaker": "SPEAKER_01",
+   "text": "अब I think the first thing we do is introduce ourselves"
+  },
+  {
+   "id": 4,
+   "start": 61.979093750000004,
+   "end": 66.58596875,
+   "speaker": "SPEAKER_01",
+   "text": "and misname and what your function is so maybe misname"
+  },
+  {
+   "id": 5,
+   "start": 66.58596875,
+   "end": 81.03096875,
+   "speaker": "SPEAKER_02",
+   "text": "अके मैं name is francine and I am an user interface my role is the main responsibilities user interface and my role is to design a television remote control"
+  },
+  {
+   "id": 6,
+   "start": 81.03096875,
+   "end": 81.92534375000001,
+   "speaker": "SPEAKER_00",
+   "text": "अहम okay"
+  },
+  {
+   "id": 7,
+   "start": 83.29221875,
+   "end": 90.59909375000001,
+   "speaker": "SPEAKER_00",
+   "text": "and I'm a marketing person I want to figure out how to sell them and your name is my name is aileen okay"
+  },
+  {
+   "id": 8,
+   "start": 91.29096875,
+   "end": 107.45721875000001,
+   "speaker": "SPEAKER_03",
+   "text": "यह I am janvi I am my role as industrial designer and my responsibilities are deal with technical functional designs and specifications of user interface and dealing with user interface design"
+  },
+  {
+   "id": 9,
+   "start": 107.45721875000001,
+   "end": 119.99534375,
+   "speaker": "SPEAKER_01",
+   "text": "very good and as you already know I'm betsy i'm the project manager for today so why don't we look at presentation to see what we really are supposed to do okay"
+  },
+  {
+   "id": 10,
+   "start": 122.37471875000001,
+   "end": 145.27409375000002,
+   "speaker": "SPEAKER_01",
+   "text": "एसे opening acquaintance tool training well the tools I think we already I guess the tools is really our computer as far as I can see we get in each of us will get instructions and we'll take it from there project plan that falls under the same heading pretty much I don't think we have any great discussion at this point"
+  },
+  {
+   "id": 11,
+   "start": 145.83096875,
+   "end": 146.75909375,
+   "speaker": "SPEAKER_01",
+   "text": "अब"
+  },
+  {
+   "id": 12,
+   "start": 149.45909375000002,
+   "end": 162.36846875,
+   "speaker": "SPEAKER_01",
+   "text": "here is what this thing should be this thing we are gonna design is a new remote control should be original trendy and of course user friendly"
+  },
+  {
+   "id": 13,
+   "start": 165.13596875000002,
+   "end": 166.99221875,
+   "speaker": "SPEAKER_01",
+   "text": "so maybe you want to make some notes of that"
+  },
+  {
+   "id": 14,
+   "start": 194.98784375000002,
+   "end": 202.41284375,
+   "speaker": "SPEAKER_01",
+   "text": "ok? all right here is what the functional design is supposed to achieve"
+  },
+  {
+   "id": 15,
+   "start": 203.71221875,
+   "end": 218.25846875000002,
+   "speaker": "SPEAKER_01",
+   "text": "that is it's going to be individual work and then at the meeting we all discuss what we have come up with the same goes for the conceptual design there will be individual work and then discussion afterwards"
+  },
+  {
+   "id": 16,
+   "start": 219.38909375,
+   "end": 220.78971875000002,
+   "speaker": "SPEAKER_01",
+   "text": "detail design"
+  },
+  {
+   "id": 17,
+   "start": 220.95846875,
+   "end": 222.19034375,
+   "speaker": "SPEAKER_01",
+   "text": "same thing basically"
+  },
+  {
+   "id": 18,
+   "start": 222.62909375,
+   "end": 227.23596875,
+   "speaker": "SPEAKER_00",
+   "text": "3 different types of design that we're going to be concerned with"
+  },
+  {
+   "id": 19,
+   "start": 236.09534375,
+   "end": 238.42409375000003,
+   "speaker": "SPEAKER_00",
+   "text": "क्षण कंट्रेप्शव"
+  },
+  {
+   "id": 20,
+   "start": 240.97221875000002,
+   "end": 241.57971875,
+   "speaker": "SPEAKER_00",
+   "text": "इम्हाइ"
+  },
+  {
+   "id": 21,
+   "start": 243.90846875000003,
+   "end": 245.00534375,
+   "speaker": "SPEAKER_00",
+   "text": "इकैप रइज़ दस्थे"
+  },
+  {
+   "id": 22,
+   "start": 248.31284375,
+   "end": 249.46034375000002,
+   "speaker": "SPEAKER_00",
+   "text": "मेब we should redisign it"
+  },
+  {
+   "id": 23,
+   "start": 251.73846875,
+   "end": 256.26096875,
+   "speaker": "SPEAKER_00",
+   "text": "एft we finish the remote control we'll get to that"
+  },
+  {
+   "id": 24,
+   "start": 256.26096875,
+   "end": 257.74596875000003,
+   "speaker": "SPEAKER_01",
+   "text": "1"
+  },
+  {
+   "id": 25,
+   "start": 260.00721875,
+   "end": 272.54534375000003,
+   "speaker": "SPEAKER_01",
+   "text": "then tool training try to add the whiteboard participant control their favorite animal does anybody want to go and see how the whiteboard works so that in case we have to in the next meeting present something on the whiteboard"
+  },
+  {
+   "id": 26,
+   "start": 274.65471875000003,
+   "end": 276.05534375,
+   "speaker": "SPEAKER_01",
+   "text": "you wanna go hylene and"
+  },
+  {
+   "id": 27,
+   "start": 276.19034375,
+   "end": 277.57409375000003,
+   "speaker": "SPEAKER_00",
+   "text": "ok I'll see what I can do"
+  },
+  {
+   "id": 28,
+   "start": 277.57409375000003,
+   "end": 278.53596875,
+   "speaker": "SPEAKER_01",
+   "text": "whether you"
+  },
+  {
+   "id": 29,
+   "start": 279.36284375,
+   "end": 285.85971875,
+   "speaker": "SPEAKER_00",
+   "text": "see if i remember how to draw a kitty cat or a rabbit or something"
+  },
+  {
+   "id": 30,
+   "start": 288.07034375,
+   "end": 290.09534375000004,
+   "speaker": "SPEAKER_01",
+   "text": "and remember you have to press so it works"
+  },
+  {
+   "id": 31,
+   "start": 290.09534375000004,
+   "end": 297.89159375,
+   "speaker": "SPEAKER_00",
+   "text": "चिए बिए बएक रख़ कर्क्स"
+  }
+ ]
+}
