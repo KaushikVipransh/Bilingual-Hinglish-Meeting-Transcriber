@@ -222,3 +222,52 @@ def test_line_ids_given_as_strings_are_read_as_numbers():
 def test_a_single_line_id_without_a_list_is_accepted():
     m = parse_minutes(GOOD.replace("[1]", "1"), "en", valid_ids={0, 1})
     assert m.action_items[0].segment_ids == [1]
+
+
+HINDI_AS_SANSKRIT = json.dumps(
+    {
+        "summary": "बैठक में बजट पर चर्चा हुई और रिपोर्ट भेजने का निर्णय किया गया।",
+        "decisions": ["बजट को अगली तिमाही के लिए मंजूरी दी गई"],
+        "action_items": [{"task": "शुक्रवार तक रिपोर्ट भेजना है", "owner": "SPEAKER_01", "deadline": "शुक्रवार", "segment_ids": [1]}],
+        "open_questions": [],
+    },
+    ensure_ascii=False,
+)
+
+
+def test_hindi_word_share_tells_sanskrit_from_hindi():
+    from sabha.minutes import hindi_word_share
+
+    assert hindi_word_share("सभायां बजट-विषये निर्णयः कृतः। प्रतिवेदनं शुक्रवासरे प्रेषयिष्यति।") < 0.05
+    assert hindi_word_share("बैठक में बजट पर चर्चा हुई और रिपोर्ट भेजने का निर्णय किया गया।") > 0.25
+    assert hindi_word_share("Budget approved") == 0
+
+
+def test_sanskrit_prompts_say_not_hindi():
+    llm = FakeLLM([SANSKRIT])
+    generate_minutes(SEGS, llm, language="sa")
+    assert "not Hindi" in llm.calls[0][0]
+    segs = _long_meeting()
+    llm = FakeLLM([_reply([p[0].id]) for p in split_segments(segs, PIECE_CHARS)] + [SANSKRIT])
+    generate_minutes(segs, llm, language="sa")
+    assert "not Hindi" in llm.calls[-1][0]
+    assert "not Hindi" not in llm.calls[0][0]  # the English pieces need no Sanskrit rule
+
+
+def test_hindi_reply_for_sanskrit_is_retried_with_a_reminder():
+    llm = FakeLLM([HINDI_AS_SANSKRIT, SANSKRIT])
+    m = generate_minutes(SEGS, llm, language="sa")
+    assert m.summary.startswith("सभायां")
+    assert len(llm.calls) == 2
+    assert "Hindi" in llm.calls[1][1]
+
+
+def test_model_that_keeps_writing_hindi_for_sanskrit_gives_clear_error():
+    with pytest.raises(LLMError, match="Hindi instead of Sanskrit"):
+        generate_minutes(SEGS, FakeLLM([HINDI_AS_SANSKRIT, HINDI_AS_SANSKRIT]), language="sa")
+
+
+def test_hindi_minutes_are_not_rejected_as_hindi():
+    llm = FakeLLM([HINDI_AS_SANSKRIT])
+    generate_minutes(SEGS, llm, language="hi")
+    assert len(llm.calls) == 1
