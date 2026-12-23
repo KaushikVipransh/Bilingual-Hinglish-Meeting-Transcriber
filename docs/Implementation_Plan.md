@@ -147,12 +147,12 @@ Connect every step using ready-made models before improving any of them.
 ## Phase 4: Speakers and minutes, RQ2 (1 Feb – 7 Mar)
 
 - [ ] `diarize.py` and `align.py`; measure DER on AMI test and HinglishMeet development
-- [ ] `minutes.py`: split long transcripts, summarise pieces, merge; validate output and retry once if malformed
-- [ ] Minutes in English, Roman Hinglish, Hindi and Sanskrit
-- [ ] Check every action item against its `segment_ids`; show "not stated" for a missing owner or deadline
+- [x] `minutes.py`: split long transcripts, summarise pieces, merge; validate output and retry once if malformed
+- [x] Minutes in English, Roman Hinglish, Hindi and Sanskrit
+- [x] Check every action item against its `segment_ids`; show "not stated" for a missing owner or deadline
 - [ ] **Baseline:** the published `midas/gupshup_h2e_mbart` model (English summaries, so compare in English only)
 - [ ] **Error study:** generate minutes from (a) hand-corrected, (b) ready-made and (c) fine-tuned transcripts; compare **action-item F1** (task, owner, deadline), names and numbers kept, supported statements. General summary scores alone may hide the damage (CHiME review, see PAPER_NOTES)
-- [ ] Write the action-item matching rules before seeing any results; two people check a sample of matches
+- [ ] Write the action-item matching rules before seeing any results; two people check a sample of matches (rules written 23 Dec: [action_item_matching.md](action_item_matching.md); the check comes with the error study)
 - [ ] **Freeze prompts on 7 Mar**
 
 **Done when:** both development meetings produce valid minutes in four languages; every action item points to a real transcript line.

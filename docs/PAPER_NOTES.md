@@ -141,8 +141,14 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 - Transcript lines given as `[id] SPEAKER (mm:ss): text`.
 - Output schema: summary, decisions, action items (task, owner or null, deadline or null, `segment_ids`), open questions.
 - Prompt rules: use only the transcript; empty lists instead of invented items; null for unstated owner or deadline.
-- **Grounding check:** `segment_ids` that do not exist in the transcript are removed.
-- **Script check:** for Hindi and Sanskrit, at least 50% of the summary's letters must be Devanagari, else one retry with a reminder, then an error.
+- **Long transcripts (from 23 Dec 2026):**
+  - a transcript over 10,000 characters (about 10 minutes of talk) is split on line boundaries into pieces of at most 10,000 characters
+  - each piece is summarised with the same prompt, in English
+  - one more call merges the piece minutes (JSON, in order, with each part's time span) into the final minutes in the chosen language
+  - the merge prompt asks it to list a repeated task once with the line ids of both, copy line ids exactly, drop open questions a later part answers, keep names, numbers and dates, and translate every field
+  - reason: Groq's free tier allows about 8,000 tokens a minute, and Devanagari text costs more tokens per character
+- **Grounding check:** `segment_ids` that do not exist in the transcript are removed (ids given as strings are read as numbers), and **an action item left with no real line is dropped**. The app shows the time of each cited line.
+- **Script check:** for Hindi and Sanskrit, **each** summary, decision, task and open question must be at least 50% Devanagari letters (owners are not checked), else one retry with a reminder. After the retry, minutes whose summary is Devanagari are kept even if a field is still English; otherwise an error.
 - Malformed JSON: one retry, then an error.
 
 **Scoring [Fact]:** WER, CER and T-WER, pooled over the test set (total errors / total reference length).
@@ -157,7 +163,7 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 
 **Deployment [Fact]:** Gradio app on a Hugging Face ZeroGPU Space (half an NVIDIA RTX Pro 6000 Blackwell lent per request; free daily GPU quota per visitor: 2 minutes without an account, 5 with a free account). Only transcription runs on the GPU; it asks for 20 s + 0.15 s per second of audio. The model is loaded onto the GPU at start-up.
 
-**Planned [Plan]:** pyannote diarization with DER; splitting long transcripts; mBART baseline; bootstrap 95% confidence intervals over meetings; Sanskrit automatic checks.
+**Planned [Plan]:** mBART baseline; bootstrap 95% confidence intervals over meetings; Sanskrit automatic checks.
 
 ## 7. Evaluation plan [Plan]
 
@@ -172,6 +178,14 @@ Other works to cite (from planning): Whisper (Radford et al.), IndicWhisper/Vist
 | System | Processing time, GPU memory, free-quota use |
 
 Test meetings are never used for training or prompt tuning; models and prompts are frozen before the single final test run.
+
+**Action-item matching rules [Plan], fixed 23 Dec 2026 before any minutes were scored:** [action_item_matching.md](action_item_matching.md). In short:
+- all three transcript conditions share one diarization, so line ids are identical and only the words differ
+- two people write reference items separately from the hand-corrected transcript; their agreement is reported
+- a predicted item matches a reference item if their lines are within 60 s and a judge rules they are the same commitment; matching is one-to-one
+- an LLM judge, with two people checking at least 50 pairs per condition; people judge everything if kappa < 0.7
+- headline: **strict F1** (task, owner and deadline all right), averaged over meetings, with a bootstrap over meetings; each condition run 3 times
+- scored on English minutes
 
 ## 7b. Results
 
@@ -262,6 +276,7 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | O8 | AMI IS1009a, first 300 s, the app's speaker-then-clip path (fine-tuned Whisper, Hindi mode): 4 speakers, introductions attributed to the right people; clips under about 0.5 s (one of 0 s) became invented Devanagari text; short English backchannels sometimes written as Devanagari filler; 168 s on a T4 (0.56 s per audio second), about 7 times slower than the batched blind-test scoring. n = 1. | Motivates a minimum clip length and faster batching |
 | O9 | Same 300 s after two changes (clips under 0.5 s dropped; clips decoded in batches of 16 with the blind-test code): 58 turns to 32 clips, 4 speakers, 34.1 s on a T4 (0.114 s per audio second: diarization 13.4 s, transcription 19.6 s), 5 times faster than O8; the 0-s junk clip is gone. In Hindi mode, unclear English speech still comes out as Devanagari filler (e.g. "क्षण कंट्रेप्शव"), expected for an English meeting. n = 1. | Speed and quality of the app path; English-only meetings may need language detection |
 | O10 | Deployed Space with speakers, AMI IS1009a 50–170 s (4 speakers): 14 segments, all 4 speakers, introductions on the right people; minutes name Betsy as project manager; 9.1 s on the ZeroGPU GPU for 120 s (0.076 s per audio second, diarization included; asked for 38 s), 23 s end to end. n = 1. | The speaker path fits the free GPU quota |
+| O11 | Split-and-merge minutes on the AMI IS1009a 300-s transcript (44 lines, 8.5 k characters), pieces forced to 3,000 characters (2 pieces + 1 merge call), Groq gpt-oss-120b, 10 runs over four languages and three prompt versions: every action item cited a real line. With only the summary checked for script, Hindi and Sanskrit minutes kept English decisions and tasks copied from the English pieces; after the per-field check and a translate instruction, all four languages were in the right script. The number of action items varied from 1 to 6 between runs. 3.3–27 s per meeting (the slow runs probably waited on rate limits; not checked). n = 1 meeting, English speech. | Motivates per-field script checks and repeated runs in the error study |
 
 ## 9. Limitations to state
 
@@ -319,3 +334,4 @@ All from one 2.3-minute English meeting clip (from YouTube, ending in music) unl
 | 23 Dec 2026 | 3 | Model release (Hugging Face, CC BY-SA 4.0); references for LoRA and the licence question; the app now uses the fine-tuned turbo |
 | 23 Dec 2026 | 5 (early) | Deployment on ZeroGPU; observation O7 (GPU time per audio minute) |
 | 23 Dec 2026 | 4 | Speaker pipeline (diarize, then transcribe turns as clips) and why; **DER on AMI test: 17.0% full, 22.3% exclusive**; observations O8–O10 (speakers on the deployed Space) |
+| 23 Dec 2026 | 4 (early) | Minutes method for long transcripts (split, English pieces, merge), action-item grounding, per-field script check; action-item matching rules fixed before results; observation O11 |

@@ -17,14 +17,17 @@ def _bullets(items: list[str]) -> str:
     return "\n".join(f"- {i}" for i in items) if items else NONE
 
 
-def minutes_markdown(minutes: Minutes) -> str:
-    actions = (
-        "\n".join(
-            f"- {a.task} (owner: {a.owner or 'not stated'}; deadline: {a.deadline or 'not stated'})"
-            for a in minutes.action_items
-        )
-        or NONE
-    )
+def minutes_markdown(minutes: Minutes, segments: list[Segment] | None = None) -> str:
+    starts = {s.id: s.start for s in segments or []}
+
+    def action(a) -> str:
+        line = f"- {a.task} (owner: {a.owner or 'not stated'}; deadline: {a.deadline or 'not stated'}"
+        said = sorted({_mmss(starts[i]) for i in a.segment_ids if i in starts})
+        if said:
+            line += "; said at " + ", ".join(said)
+        return line + ")"
+
+    actions = "\n".join(action(a) for a in minutes.action_items) or NONE
     language = LANGUAGE_NAMES[minutes.language].split(" written")[0]
     return (
         f"_Minutes language: {language}_\n\n"

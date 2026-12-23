@@ -21,7 +21,7 @@ def regenerate_minutes(segments, language, llm) -> str:
     if not segments:
         return ""
     try:
-        return minutes_markdown(generate_minutes(segments, llm, language=language))
+        return minutes_markdown(generate_minutes(segments, llm, language=language), segments)
     except LLMError as exc:
         raise gr.Error(str(exc))
 
@@ -55,7 +55,7 @@ def build_app(transcriber, llm, speakers: bool = False) -> gr.Blocks:
             result = run(audio_path, transcriber, llm, language=language, progress=lambda f, m: progress(f, desc=m))
         except (AudioError, LLMError) as exc:
             raise gr.Error(str(exc))
-        return segments_table(result.segments), minutes_markdown(result.minutes), result.segments
+        return segments_table(result.segments), minutes_markdown(result.minutes, result.segments), result.segments
 
     with gr.Blocks(title="Sabha: meeting minutes") as demo:
         gr.Markdown("# Sabha\nUpload a Hinglish meeting recording to get a transcript and minutes.")
