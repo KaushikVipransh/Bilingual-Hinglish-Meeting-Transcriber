@@ -12,7 +12,7 @@ import numpy as np
 import soundfile as sf
 
 from evaluation.metrics import Mapping, bootstrap_ci, cer, t_wer, wer
-from sabha.asr import SAFEGUARDS
+from sabha.asr import decode_clips
 
 RATE = 16000
 MAX_SAMPLES = 30 * RATE  # Whisper's input window
@@ -104,11 +104,6 @@ def score(rows: Sequence[dict], hypotheses: dict[str, str], mapping: Mapping) ->
     return result
 
 
-def to_text(processor, tokens) -> list[str]:
-    """Token ids to text. A clip with no speech makes transformers return the whole batch as floats."""
-    return processor.batch_decode(tokens.long(), skip_special_tokens=True)
-
-
 def whisper(
     model_path: str,
     generation_config: str | None = None,
@@ -137,17 +132,6 @@ def whisper(
         model.generation_config = GenerationConfig.from_pretrained(generation_config)
 
     def transcribe(clips: list[np.ndarray]) -> list[str]:
-        inputs = processor.feature_extractor(clips, sampling_rate=RATE, return_tensors="pt", return_attention_mask=True)
-        torch.manual_seed(13)
-        with torch.inference_mode():
-            tokens = model.generate(
-                inputs.input_features.to(device, dtype),
-                attention_mask=inputs.attention_mask.to(device),
-                language=language,
-                task="transcribe",
-                return_timestamps=timestamps,
-                **(SAFEGUARDS if safeguards else {"do_sample": False}),
-            )
-        return to_text(processor, tokens)
+        return decode_clips(model, processor.feature_extractor, processor.tokenizer, clips, language, timestamps, safeguards)
 
     return transcribe

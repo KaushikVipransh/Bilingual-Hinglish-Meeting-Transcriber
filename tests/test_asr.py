@@ -115,23 +115,49 @@ def test_real_fine_tuned_model_keeps_english_words_in_roman_script():
     assert "meeting" in text.lower()
 
 
-class BatchPipe:
+class FakeInputs:
+    def __init__(self, n):
+        import torch
+
+        self.input_features = torch.zeros(n, 128, 3000)
+        self.attention_mask = torch.ones(n, 3000, dtype=torch.long)
+
+
+class FakeWhisper:
+    """Stands in for the model, feature extractor and tokenizer that the pipeline holds."""
+
     def __init__(self):
-        self.inputs, self.kwargs = None, None
+        import torch
 
-    def __call__(self, inputs, **kwargs):
-        self.inputs, self.kwargs = inputs, kwargs
-        return [{"text": f" clip {i} "} for i in range(len(inputs))]
+        self.device, self.dtype = torch.device("cpu"), torch.float32
+        self.generate_calls, self.decoded_dtypes = [], []
+        self.model, self.feature_extractor, self.tokenizer = self, self, self
+
+    def __call__(self, clips, **kwargs):  # feature extractor
+        assert kwargs["sampling_rate"] == 16000 and kwargs["return_attention_mask"]
+        return FakeInputs(len(clips))
+
+    def generate(self, features, **kwargs):
+        import torch
+
+        self.generate_calls.append((len(features), kwargs))
+        return torch.zeros(len(features), 4)  # floats, as transformers returns when a clip has no speech
+
+    def batch_decode(self, tokens, skip_special_tokens):
+        self.decoded_dtypes.append(tokens.dtype)
+        return [" text "] * len(tokens)
 
 
-def test_short_clips_are_transcribed_in_batches_the_way_the_model_was_tested():
+def test_clips_are_decoded_in_batches_exactly_as_the_blind_test_was_scored():
     import numpy as np
+    import torch
 
     t = from_env({})
-    t._pipe = BatchPipe()
-    texts = t.transcribe_clips([np.zeros(16000, dtype=np.float32), np.zeros(8000, dtype=np.float32)])
-    assert texts == ["clip 0", "clip 1"]
-    assert t._pipe.kwargs["batch_size"] >= 2
-    gen = t._pipe.kwargs["generate_kwargs"]
-    assert gen["language"] == "hi" and gen["temperature"][0] == 0.0
-    assert t._pipe.inputs[0]["sampling_rate"] == 16000
+    t._pipe = FakeWhisper()
+    texts = t.transcribe_clips([np.zeros(16000, dtype=np.float32)] * 20)
+    assert texts == ["text"] * 20
+    assert [n for n, _ in t._pipe.generate_calls] == [16, 4]
+    kwargs = t._pipe.generate_calls[0][1]
+    assert kwargs["language"] == "hi" and kwargs["task"] == "transcribe" and kwargs["return_timestamps"] is True
+    assert kwargs["temperature"][0] == 0.0 and kwargs["compression_ratio_threshold"] == 1.35
+    assert t._pipe.decoded_dtypes == [torch.long, torch.long]

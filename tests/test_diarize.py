@@ -115,3 +115,10 @@ def test_pyannote_check_loads_the_pipelines_where_the_blocked_library_is_used(mo
     monkeypatch.setattr(importlib, "import_module", lambda name: names.append(name))
     pyannote_loads()
     assert names == ["pyannote.audio.pipelines"]
+
+
+def test_clips_shorter_than_half_a_second_are_dropped():
+    from sabha.diarize import clips_from_turns
+
+    turns = [Turn(0.0, 3.0, "A"), Turn(3.0, 3.3, "B"), Turn(5.0, 5.0, "B"), Turn(6.0, 8.0, "A")]
+    assert [(c.start, c.end, c.speaker) for c in clips_from_turns(turns)] == [(0.0, 3.0, "A"), (6.0, 8.0, "A")]

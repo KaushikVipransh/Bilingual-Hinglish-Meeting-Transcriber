@@ -29,6 +29,27 @@ SAFEGUARDS = {
 }
 
 
+def decode_clips(model, feature_extractor, tokenizer, clips, language: str | None = "hi",
+                 timestamps: bool = True, safeguards: bool = True) -> list[str]:
+    """One batch of clips (at most 30 s each, 16 kHz) to text. Used both by the app and to score the
+    blind test, so the app decodes exactly as the reported numbers were measured."""
+    import torch
+
+    inputs = feature_extractor(clips, sampling_rate=16000, return_tensors="pt", return_attention_mask=True)
+    torch.manual_seed(13)
+    with torch.inference_mode():
+        tokens = model.generate(
+            inputs.input_features.to(model.device, model.dtype),
+            attention_mask=inputs.attention_mask.to(model.device),
+            language=language,
+            task="transcribe",
+            return_timestamps=timestamps,
+            **(SAFEGUARDS if safeguards else {"do_sample": False}),
+        )
+    # A clip with no speech makes transformers return the whole batch as floats.
+    return tokenizer.batch_decode(tokens.long(), skip_special_tokens=True)
+
+
 def _norm(text: str) -> str:
     return " ".join(text.lower().split())
 
@@ -70,20 +91,15 @@ class WhisperTranscriber:
             torch_dtype=torch.float16 if device == "cuda" else torch.float32,
         )
 
-    def transcribe_clips(self, clips: list, batch_size: int = 8) -> list[str]:
-        """Short clips (at most 30 s each) at 16 kHz, transcribed in batches: how the model was tested."""
+    def transcribe_clips(self, clips: list, batch_size: int = 16) -> list[str]:
+        """Short clips (at most 30 s each) at 16 kHz, in batches, decoded as the blind test was scored."""
         if self._pipe is None:
             self.load()
-        generate_kwargs = {"task": "transcribe", **SAFEGUARDS}
-        if self.language:
-            generate_kwargs["language"] = self.language
-        results = self._pipe(
-            [{"raw": c, "sampling_rate": 16000} for c in clips],
-            batch_size=batch_size,
-            return_timestamps=True,
-            generate_kwargs=generate_kwargs,
-        )
-        return [r["text"].strip() for r in results]
+        p = self._pipe
+        texts = []
+        for i in range(0, len(clips), batch_size):
+            texts += decode_clips(p.model, p.feature_extractor, p.tokenizer, clips[i : i + batch_size], self.language)
+        return [t.strip() for t in texts]
 
     def transcribe(self, audio: Audio) -> list[Segment]:
         if self._pipe is None:

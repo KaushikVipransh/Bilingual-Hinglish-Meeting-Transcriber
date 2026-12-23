@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from evaluation.asr_eval import read_hypotheses, score, to_text, transcribe_manifest, whisper
+from evaluation.asr_eval import read_hypotheses, score, transcribe_manifest, whisper
 from evaluation.metrics import bootstrap_ci, wer
 
 
@@ -90,19 +90,6 @@ def test_confidence_interval_resamples_whole_recordings():
     low, high = bootstrap_ci(refs, hyps, [f"g{i // 4}" for i in range(40)], wer)
     assert 0.1 < low < 0.5 < high < 0.9
     assert (low, high) == bootstrap_ci(refs, hyps, [f"g{i // 4}" for i in range(40)], wer)
-
-
-def test_batch_with_a_no_speech_clip_is_still_turned_into_text():
-    # transformers adds an empty (float) tensor for such a clip, which makes the whole batch float
-    torch = pytest.importorskip("torch")
-    tokens = torch.nn.utils.rnn.pad_sequence([torch.tensor([7, 8]), torch.tensor([])], batch_first=True)
-    tokens = tokens.to(torch.get_default_dtype())
-
-    class Processor:
-        def batch_decode(self, ids, skip_special_tokens):
-            return [" ".join(chr(i) for i in row.tolist()) for row in ids]
-
-    assert len(to_text(Processor(), tokens)) == 2
 
 
 @pytest.mark.slow

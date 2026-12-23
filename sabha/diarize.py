@@ -66,9 +66,12 @@ def diarizer_from_env(env: Mapping[str, str] = os.environ) -> PyannoteDiarizer |
     return None if model == "none" else PyannoteDiarizer(model)
 
 
-def clips_from_turns(turns: list[Turn], max_seconds: float = 30.0, max_gap: float = 1.0) -> list[Turn]:
+def clips_from_turns(
+    turns: list[Turn], max_seconds: float = 30.0, max_gap: float = 1.0, min_seconds: float = 0.5
+) -> list[Turn]:
     """Join a speaker's turns separated by short pauses; split anything longer than max_seconds
-    into equal parts, so each clip fits Whisper's 30-second window."""
+    into equal parts, so each clip fits Whisper's 30-second window. Clips shorter than min_seconds
+    are dropped: alone, Whisper turned them into invented text (AMI check, 23 Dec 2026)."""
     spans: list[list] = []
     for t in sorted(turns, key=lambda t: t.start):
         if spans and spans[-1][2] == t.speaker and t.start - spans[-1][1] <= max_gap:
@@ -82,7 +85,7 @@ def clips_from_turns(turns: list[Turn], max_seconds: float = 30.0, max_gap: floa
         clips.extend(
             Turn(start + i * step, end if i == parts - 1 else start + (i + 1) * step, speaker) for i in range(parts)
         )
-    return clips
+    return [c for c in clips if c.end - c.start >= min_seconds]
 
 
 class SpeakerTranscriber:
