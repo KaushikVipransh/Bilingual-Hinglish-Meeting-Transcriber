@@ -27,6 +27,21 @@ def test_regenerate_rewrites_minutes_from_saved_transcript_without_asr():
     assert "Budget review." in regenerate_minutes(segs, "hinglish", LLM())
 
 
+def test_regenerated_minutes_show_when_each_action_item_was_said():
+    from app import regenerate_minutes
+    from sabha.schema import Segment
+
+    class LLM:
+        def complete(self, *a, **k):
+            return (
+                '{"summary": "s", "decisions": [], "open_questions": [], "action_items": '
+                '[{"task": "Send report", "owner": null, "deadline": null, "segment_ids": [1]}]}'
+            )
+
+    segs = [Segment(id=0, start=0, end=1, text="a"), Segment(id=1, start=65, end=70, text="report bhejo")]
+    assert "said at 01:05" in regenerate_minutes(segs, "en", LLM())
+
+
 def test_regenerate_without_a_transcript_does_nothing():
     from app import regenerate_minutes
 

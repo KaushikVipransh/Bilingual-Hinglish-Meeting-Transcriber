@@ -1,6 +1,7 @@
 """Turn a transcript into structured minutes with an LLM."""
 
 import json
+import logging
 import re
 from typing import Protocol
 
@@ -9,8 +10,13 @@ from pydantic import ValidationError
 from .llm import LLMError
 from .schema import LANGUAGE_NAMES, Minutes, Segment
 
-# Groq's free tier allows about 8,000 tokens a minute; splitting long meetings arrives in Phase 4.
-MAX_TRANSCRIPT_CHARS = 20000
+log = logging.getLogger(__name__)
+
+# Groq's free tier allows about 8,000 tokens a minute. Devanagari text costs more tokens per
+# character than Roman text, so a piece is kept to 10,000 characters (about 10 minutes of talk).
+# Longer meetings are split into pieces, each piece is summarised in English, and one more call
+# merges the pieces into minutes in the chosen language.
+PIECE_CHARS = 10000
 
 
 class ChatModel(Protocol):
@@ -33,44 +39,132 @@ Rules:
 - If an owner or deadline is not stated, use null.
 - Use the speaker labels as owners unless a name is said."""
 
+MERGE_PROMPT = """You combine partial minutes of one long Indian meeting into the final minutes.
+You get the minutes of each part of the meeting, in order, as JSON, written in English. Each action item lists the ids of the transcript lines where it was said.
+
+Write the final minutes in {language_name}: translate every summary, decision, task, deadline and question into it.
+Reply with one JSON object only, with exactly these keys:
+- "summary": 3-6 sentences on what the whole meeting covered
+- "decisions": list of decisions that were actually agreed
+- "action_items": list of objects {{"task": str, "owner": str or null, "deadline": str or null, "segment_ids": [line ids]}}
+- "open_questions": list of questions left unresolved
+
+Rules:
+- Use only what is in the partial minutes. Never invent decisions, tasks, owners or deadlines.
+- When two parts give the same task, list it once and keep the segment_ids of both.
+- Keep every other task, with its segment_ids copied exactly.
+- Drop an open question if a later part answers it.
+- Keep names, numbers and dates exactly as given.
+- If an owner or deadline is not stated, use null."""
+
 
 def format_transcript(segments: list[Segment]) -> str:
-    return "\n".join(
-        f"[{s.id}] {s.speaker} ({int(s.start) // 60:02d}:{int(s.start) % 60:02d}): {s.text}" for s in segments
-    )
+    return "\n".join(f"[{s.id}] {s.speaker} ({_mmss(s.start)}): {s.text}" for s in segments)
 
 
 def parse_minutes(text: str, language: str, valid_ids: set[int]) -> Minutes:
-    """Parse the LLM's JSON reply. Raises ValueError if it is not valid minutes."""
+    """Parse the LLM's JSON reply. Raises ValueError if it is not valid minutes.
+
+    Line ids that do not exist are removed, and an action item left pointing to no real
+    transcript line is dropped: every action item must be traceable to what was said.
+    """
     cleaned = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", text.strip())
     data = json.loads(cleaned)
     if not isinstance(data, dict):
         raise ValueError("reply is not a JSON object")
-    for item in data.get("action_items") or []:
+    items = data.get("action_items") or []
+    if not isinstance(items, list):
+        raise ValueError("action_items is not a list")
+    grounded = []
+    for item in items:
         if isinstance(item, dict):
-            item["segment_ids"] = [i for i in item.get("segment_ids") or [] if i in valid_ids]
+            ids = item.get("segment_ids") or []
+            if not isinstance(ids, list):
+                ids = [ids]
+            item["segment_ids"] = [i for i in map(_as_id, ids) if i in valid_ids]
+            if not item["segment_ids"]:
+                continue
+        grounded.append(item)
+    data["action_items"] = grounded
     data["language"] = language
     return Minutes.model_validate(data)
 
 
-def generate_minutes(segments: list[Segment], llm: ChatModel, language: str = "en") -> Minutes:
-    transcript = format_transcript(segments)
-    if len(transcript) > MAX_TRANSCRIPT_CHARS:
-        raise LLMError("This transcript is too long for one request. Try a recording under about 20 minutes.")
+def _as_id(value) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str) and value.strip().isdigit():
+        return int(value)
+    return None
 
-    system = SYSTEM_PROMPT.format(language_name=LANGUAGE_NAMES[language])
+
+def split_segments(segments: list[Segment], max_chars: int = PIECE_CHARS) -> list[list[Segment]]:
+    """Split a transcript into pieces on line boundaries, each at most max_chars when formatted.
+
+    A single line longer than max_chars goes in a piece of its own.
+    """
+    pieces: list[list[Segment]] = []
+    current: list[Segment] = []
+    size = 0
+    for seg in segments:
+        line = len(format_transcript([seg])) + 1  # +1 for the newline that joins lines
+        if current and size + line > max_chars + 1:
+            pieces.append(current)
+            current, size = [], 0
+        current.append(seg)
+        size += line
+    if current:
+        pieces.append(current)
+    return pieces
+
+
+def generate_minutes(segments: list[Segment], llm: ChatModel, language: str = "en") -> Minutes:
     valid_ids = {s.id for s in segments}
-    user = transcript
+    pieces = split_segments(segments, PIECE_CHARS)
+    if len(pieces) <= 1:
+        system = SYSTEM_PROMPT.format(language_name=LANGUAGE_NAMES[language])
+        return _ask(llm, system, format_transcript(segments), language, valid_ids)
+
+    piece_system = SYSTEM_PROMPT.format(language_name=LANGUAGE_NAMES["en"])
+    parts = [_ask(llm, piece_system, format_transcript(p), "en", {s.id for s in p}) for p in pieces]
+    merge_system = MERGE_PROMPT.format(language_name=LANGUAGE_NAMES[language])
+    return _ask(llm, merge_system, _merge_request(pieces, parts), language, valid_ids)
+
+
+def _merge_request(pieces: list[list[Segment]], parts: list[Minutes]) -> str:
+    blocks = []
+    for k, (piece, part) in enumerate(zip(pieces, parts), start=1):
+        span = f"{_mmss(piece[0].start)}-{_mmss(piece[-1].end)}"
+        body = json.dumps(part.model_dump(exclude={"language"}), ensure_ascii=False)
+        blocks.append(f"Part {k} of {len(parts)} ({span}):\n{body}")
+    return "\n\n".join(blocks)
+
+
+def _mmss(seconds: float) -> str:
+    return f"{int(seconds) // 60:02d}:{int(seconds) % 60:02d}"
+
+
+def _ask(llm: ChatModel, system: str, user: str, language: str, valid_ids: set[int]) -> Minutes:
+    """One request, retried once if the reply is not valid minutes or is in the wrong script."""
+    request = user
     wrong_script = False
-    for _attempt in range(2):
-        reply = llm.complete(system, user)
+    for attempt in range(2):
+        reply = llm.complete(system, request)
         try:
             minutes = parse_minutes(reply, language, valid_ids)
         except (ValueError, ValidationError):  # json.JSONDecodeError is a ValueError
             continue
-        if language in DEVANAGARI_LANGUAGES and not _mostly_devanagari(minutes.summary):
+        if language in DEVANAGARI_LANGUAGES and not all(map(_mostly_devanagari, _written_fields(minutes))):
+            if attempt == 1 and _mostly_devanagari(minutes.summary):
+                log.warning("minutes kept with some fields not in %s", LANGUAGE_NAMES[language])
+                return minutes
             wrong_script = True
-            user = transcript + f"\n\nReminder: write every value in {LANGUAGE_NAMES[language]}, not English."
+            request = user + (
+                f"\n\nReminder: write every summary, decision, task, deadline and question in "
+                f"{LANGUAGE_NAMES[language]}, not English."
+            )
             continue
         return minutes
     if wrong_script:
@@ -80,6 +174,11 @@ def generate_minutes(segments: list[Segment], llm: ChatModel, language: str = "e
 
 
 DEVANAGARI_LANGUAGES = {"hi", "sa"}
+
+
+def _written_fields(minutes: Minutes) -> list[str]:
+    """Each text the model wrote, not counting owners (speaker labels and names stay as said)."""
+    return [minutes.summary, *minutes.decisions, *minutes.open_questions, *(a.task for a in minutes.action_items)]
 
 
 def _mostly_devanagari(text: str) -> bool:

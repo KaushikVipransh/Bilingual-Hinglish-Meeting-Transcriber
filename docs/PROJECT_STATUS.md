@@ -2,7 +2,7 @@
 
 **Read this first** if you are joining the project or starting a new Claude session. It records what has been built, what was decided and why, and what comes next. The paper-facing companion is [PAPER_NOTES.md](PAPER_NOTES.md). Both are updated together at the end of every phase.
 
-**Last updated:** 23 Dec 2026 · **Current phase:** Phase 2 (our own meetings still to collect) and Phase 3 (baselines)
+**Last updated:** 23 Dec 2026 · **Current phase:** Phase 4 (speakers and minutes) started early; Phase 2 (our own meetings still to collect)
 
 ## The project in one paragraph
 
@@ -22,7 +22,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | 1. Basic working version | 21 Dec – 10 Jan | **Done 13 Dec** |
 | 2. Data | 15 Dec – 31 Jan | **In progress.** MUCS blind test prepared on Kaggle (notebook 02, matches the local check); notebook 01 (train/test) done: 83.5 h training, 4.5 h validation, 5.2 h test. **The listening check failed: 13 of 50 training clips are bad**, so the sentence times were corrected (68.02 h training, 3.7 h validation). Second check: 3 of 30 random clips bad. HinglishMeet not started |
 | 3. Speech recognition (RQ1) | 11 Jan – 21 Feb | **In progress.** Metrics and baselines done (Whisper-large-v3 best, T-WER 24.3% on the blind test). One-hour training trials work (T-WER on 200 validation clips): Whisper-small 78.8% to 25.5%, whisper-large-v3-turbo 29.4% to 18.9%. **Whisper-small fully trained** (68 h, 3 passes, 4.2 GPU hours): T-WER **10.0%** on the same 200 clips (10.7% on sentences not in training). On the **blind test: T-WER 21.0%**, better than large-v3 (24.3%) by 3.4 points [1.6, 5.1], and 4 times faster. **whisper-large-v3-turbo fully trained** (68 h, 1 pass, 8.8 GPU hours): blind test **T-WER 18.8%**, the best model, 5.6 points better than large-v3 [4.0, 7.0] and 2.2 better than fine-tuned small [1.5, 2.8]. Still to do: other test sets (MUCS test, HinglishMeet) |
-| 4. Speakers and minutes (RQ2) | 1 Feb – 7 Mar | **Started early (23 Dec).** Speaker labels built: pyannote community-1 finds turns, each turn is transcribed as a clip. DER on the AMI test 17.0% (22.3% one speaker at a time, as the app uses). Short clips dropped and batching fixed: 5 minutes of meeting in 34 s on a T4. **Speakers live on the Space** (read-only `HF_TOKEN` secret): 2 minutes of a 4-speaker meeting in 9.1 GPU seconds. Still to do: HinglishMeet DER, minutes work |
+| 4. Speakers and minutes (RQ2) | 1 Feb – 7 Mar | **Started early (23 Dec).** Speaker labels built: pyannote community-1 finds turns, each turn is transcribed as a clip. DER on the AMI test 17.0% (22.3% one speaker at a time, as the app uses). Short clips dropped and batching fixed: 5 minutes of meeting in 34 s on a T4. **Speakers live on the Space** (read-only `HF_TOKEN` secret): 2 minutes of a 4-speaker meeting in 9.1 GPU seconds. **Minutes for long meetings:** transcripts over 10,000 characters are split into pieces, summarised in English and merged in the chosen language; action items that point to no real line are dropped; the minutes show when each task was said. **Action-item matching rules written before any results** ([action_item_matching.md](action_item_matching.md)). Still to do: HinglishMeet DER, mBART GupShup baseline, error study, freeze prompts (7 Mar) |
 | 5. App and deployment | 15 Feb – 21 Mar | **First deployment live** (moved earlier, 23 Dec): [huggingface.co/spaces/Vipranshkaushik/sabha](https://huggingface.co/spaces/Vipranshkaushik/sabha) on ZeroGPU with the fine-tuned turbo. Still to do: editing, export, speaker labels, long meetings |
 | 6. Sanskrit (RQ3) | 8 Mar – 4 Apr | Not started |
 | 7. Final evaluation | 5–25 Apr | Not started |
@@ -36,10 +36,13 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 - Rejects silent, empty, corrupt, unsupported and over-30-minute files with clear messages.
 - WER, CER and T-WER scoring (`evaluation/metrics.py`), checked on the real MUCS blind test.
 - First results: three ready-made speech models scored on the full MUCS blind test (`results/baselines_mucs_blind.json`, table in PAPER_NOTES).
-- 127 automatic tests (a few, with real Whisper models, only with `--runslow`); GitHub runs the fast ones on every push.
+- 154 automatic tests (a few, with real Whisper models, only with `--runslow`); GitHub runs the fast ones on every push.
 - Tested on one real 2.3-minute English meeting clip: 96 s on an 8-core laptop CPU, minutes produced in Sanskrit.
 
-**Not yet:** speaker names (labels only), long meetings (transcripts over 20,000 characters are refused), export to PDF/DOCX.
+- Minutes for meetings of any length the app accepts: transcripts over 10,000 characters (about 10 minutes of talk) are split into pieces and merged; checked on Groq in all four languages with a 5-minute meeting split in two (3 calls, 4–27 s).
+- Each action item shows when it was said ("said at 03:14, 03:23"); items that point to no transcript line are dropped.
+
+**Not yet:** speaker names (labels only), export to PDF/DOCX; a real 30-minute meeting through the split-and-merge path has not been timed.
 
 ## Setup for a new teammate
 
@@ -61,7 +64,7 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | `space/`, `scripts/deploy_space.py` | The Space's card and requirements; `python scripts/deploy_space.py` publishes the app (needs `hf auth login`; sets the Groq key as a Space secret from the environment) |
 | `sabha/asr.py` | Whisper transcription with anti-hallucination settings; `Transcriber` interface; `from_env` gives the app's model (fine-tuned turbo by default) |
 | `sabha/llm.py` | Groq client: retries, rate limits, token settings |
-| `sabha/minutes.py` | Prompt, JSON parsing, validation, language-script check |
+| `sabha/minutes.py` | Prompts, JSON parsing, validation, splitting long transcripts and merging the pieces, action-item grounding, language-script check |
 | `sabha/pipeline.py` | Runs audio → transcript → minutes |
 | `sabha/render.py` | Turns results into the table and Markdown the app shows |
 | `app.py` | Gradio web app |
@@ -90,7 +93,10 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | Whisper **long-form mode** with safeguards (no `chunk_length_s`) | Chunked mode looped "Thank you very much" 25× over music; long-form removed it | Fine-tuned model behaves differently |
 | Audio read with `soundfile`; PyAV optional | Windows Smart App Control blocks PyAV's DLLs on the lead's laptop | Deploying to Linux (PyAV works there) |
 | Minutes refuse empty transcripts | Prevents the LLM inventing minutes from nothing | Never |
-| Hindi/Sanskrit minutes must be ≥50% Devanagari letters, else one retry | Model sometimes answers in English | Needed for mixed technical vocabulary |
+| Hindi/Sanskrit minutes: **each** summary, decision, task and question must be ≥50% Devanagari letters, else one retry; after the retry, minutes with a Devanagari summary are kept even if a field is still English | Checking the summary alone missed merged minutes whose tasks stayed in English (23 Dec) | Needed for mixed technical vocabulary |
+| **Long transcripts: pieces of at most 10,000 characters, each summarised in English, then one call merges them in the chosen language** (23 Dec) | Groq's free tier allows about 8,000 tokens a minute and Devanagari costs more tokens per character; English pieces are cheaper and avoid script retries on every piece | Groq limits change; merged minutes lose items |
+| **Action items that cite no real transcript line are dropped** (23 Dec) | Every action item must be traceable to what was said (Phase 4 done-criterion); the matching rules need line ids | Too many real tasks lost |
+| **Error study: diarize once, transcribe the same clips with each speech model** | Line ids and times are then identical in all three conditions, so only the words differ | — |
 | Metric **T-WER**, as defined by the MUCS 2021 authors, using their mapping file | "MER" was ambiguous; MUCS writes the same word in both scripts. **It is published work: cite it, never claim it as ours** | — |
 | **MUCS blind test is the main RQ1 test set**; the regular test is secondary | The authors report 33.9% of regular test sentences also occur in training, against 2.1% for the blind test; blind timings were corrected by hand | — |
 | All speech models are tested with the **same safeguards as the app** (temperature fallback), language set to Hindi | Plain greedy decoding let Whisper-small repeat words endlessly, which would make the baseline look unfairly bad | — |
@@ -128,18 +134,18 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 
 ## Known issues (deferred)
 
-- LLM `segment_ids` given as strings (`"1"`) are dropped instead of converted.
 - `.m4a`/`.webm` files are fully decoded before the length check.
 - Groq HTTP connection never explicitly closed.
-- Minutes summaries can include an invented sentence (seen once on a greeting-only clip). Phase 4 addresses faithfulness.
+- Minutes summaries can include an invented sentence (seen once on a greeting-only clip). The error study measures supported statements.
+- The number of action items varies between runs on the same transcript (1 to 6 across 10 runs on one 5-minute meeting); the error study runs each condition 3 times.
 - On CPU, a 2.3-minute recording takes about 1.5 minutes; GPU deployment is the fix.
 
 ## Next steps
 
-1. **Phase 3:** check the fine-tuned turbo on real Hinglish meeting audio (development meetings) and long recordings; tune the clip-length limit for ZeroGPU's daily quota. About 6 GPU hours left until 26 Dec.
-2. **HinglishMeet:** pick the 2 development meetings and time how long correcting them takes.
-3. **Phase 3:** score the fine-tuned models on HinglishMeet development meetings once they exist.
-4. Optionally move a first ZeroGPU deployment forward (needs a Space created and a one-time Hugging Face login on the laptop).
+1. **HinglishMeet (team):** pick the 2 development meetings (links and a 10-minute section each). They unblock Hinglish DER, the minutes check in four languages and the Phase 4 done-criterion.
+2. **Phase 4:** run the `midas/gupshup_h2e_mbart` baseline (English summaries only); build the scoring script from [action_item_matching.md](action_item_matching.md); write reference action items for the development meetings (two people, separately).
+3. **Phase 4:** time a real 30-minute meeting through the split-and-merge path on the Space (Groq rate limits).
+4. **Freeze prompts on 7 Mar.**
 
 ## How we work
 
@@ -166,4 +172,5 @@ Key documents: [Project_Scope.pdf](../Project_Scope.pdf) · [Datasets.pdf](../Da
 | 23 Dec 2026 | 3 | **App switched to the fine-tuned turbo** in Hindi mode; model and language settable by environment variables (127 tests) |
 | 23 Dec 2026 | 4 (early) | Speaker labels: pyannote community-1 (private Kaggle copy of the model), turns transcribed as clips; laptop falls back to one speaker; **DER on AMI 17.0% / 22.3%** (146 tests) |
 | 23 Dec 2026 | 4 (early) | Clips under 0.5 s dropped, clip batching shared with the blind-test scoring (5 times faster); **speakers deployed on the Space** |
+| 23 Dec 2026 | 4 (early) | Minutes for long meetings (split, summarise in English, merge), action items without a real line dropped, times shown, per-field script check, string line ids accepted; action-item matching rules written (154 tests) |
 | 23 Dec 2026 | 5 (early) | **Deployed to a ZeroGPU Space**; transcription on the GPU only, GPU time requested from a measurement (10-min recording: 78.4 s), Groq key as a Space secret (135 tests) |
